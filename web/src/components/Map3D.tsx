@@ -8,17 +8,20 @@ import { countyLabel, useAtlas } from '../lib/data';
 import { fmt } from '../lib/format';
 import { quantileScale, schemeFor } from '../lib/colors';
 import { pct } from '../lib/derived';
+import { placeLabel, placePct, type Places } from '../lib/places';
+import { cityTopoXY } from '../lib/project';
+import * as chroma from 'd3-scale-chromatic';
 
 const W = 975, H = 610;
 
-export interface Map3DProps { metric: string; height?: number; autoRotate?: boolean; exaggeration?: number; heightMode?: 'rank' | 'value'; dark?: boolean }
+export interface Map3DProps { metric: string; height?: number; autoRotate?: boolean; exaggeration?: number; heightMode?: 'rank' | 'value'; dark?: boolean; places?: Places | null; cityMetric?: string | null }
 
-export default function Map3D({ metric, height = 560, autoRotate = false, exaggeration = 1, heightMode = 'rank', dark = true }: Map3DProps) {
+export default function Map3D({ metric, height = 560, autoRotate = false, exaggeration = 1, heightMode = 'rank', dark = true, places = null, cityMetric = null }: Map3DProps) {
   const { atlas, topo } = useAtlas();
   const nav = useNavigate();
   const wrap = useRef<HTMLDivElement>(null);
   const st = useRef<any>({});
-  const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ i: number; x: number; y: number; city?: boolean } | null>(null);
   const [ok, setOk] = useState(true);
 
   const geo = useMemo(() => {
@@ -39,7 +42,7 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
     const border = mesh(topo, objs.states, (a: any, b: any) => a !== b) as any;
     const pts: number[] = [];
     (border.coordinates as number[][][]).forEach((line) => { for (let k = 1; k < line.length; k++) { const a = P(line[k - 1]), b = P(line[k]); pts.push(a.x, a.y, 0.2, b.x, b.y, 0.2); } });
-    return { items, borderPts: new Float32Array(pts) };
+    return { items, borderPts: new Float32Array(pts), P };
   }, [atlas, topo]);
 
   // Scene setup (once)
@@ -76,18 +79,25 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
       const r = renderer.domElement.getBoundingClientRect();
       mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(mouse, camera);
-      return (ray.intersectObjects(meshes, false)[0]?.object as THREE.Mesh) || null;
+      const objs: THREE.Object3D[] = st.current.cityMesh ? [st.current.cityMesh, ...meshes] : meshes;
+      const hit = ray.intersectObjects(objs, false)[0];
+      if (!hit) return null;
+      if (hit.object === st.current.cityMesh) return { city: true, i: hit.instanceId as number, o: null };
+      return { city: false, i: hit.object.userData.i as number | undefined, o: hit.object as THREE.Mesh };
     };
     const onMove = (e: PointerEvent) => {
       if (e.buttons) return;
-      const o = pick(e);
+      const h = pick(e);
+      const o = h?.o || null;
       if (hovered && hovered !== o) (hovered.material as THREE.MeshStandardMaterial).emissive.setHex(0x000000);
       hovered = o;
-      if (o && o.userData.i !== undefined) { (o.material as THREE.MeshStandardMaterial).emissive.setHex(0x553300); const r = el.getBoundingClientRect(); setHover({ i: o.userData.i, x: e.clientX - r.left, y: e.clientY - r.top }); el.style.cursor = 'pointer'; }
+      const r = el.getBoundingClientRect();
+      if (h && h.city && h.i !== undefined) { setHover({ i: h.i, x: e.clientX - r.left, y: e.clientY - r.top, city: true }); el.style.cursor = 'pointer'; }
+      else if (o && h && h.i !== undefined && !st.current.cityMesh) { (o.material as THREE.MeshStandardMaterial).emissive.setHex(0x553300); setHover({ i: h.i, x: e.clientX - r.left, y: e.clientY - r.top }); el.style.cursor = 'pointer'; }
       else { setHover(null); el.style.cursor = 'grab'; }
     };
     const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
-    const onUp = (e: PointerEvent) => { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) { const o = pick(e); if (o && o.userData.i !== undefined) st.current.onPick?.(o.userData.i); } };
+    const onUp = (e: PointerEvent) => { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) { const h = pick(e); if (h && h.i !== undefined) (h.city ? st.current.onPickCity : st.current.cityMesh ? null : st.current.onPick)?.(h.i); } };
     const onLeave = () => { setHover(null); if (hovered) (hovered.material as THREE.MeshStandardMaterial).emissive.setHex(0); hovered = null; };
     renderer.domElement.addEventListener('pointermove', onMove);
     renderer.domElement.addEventListener('pointerdown', onDown);
@@ -113,7 +123,7 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
   }, [geo]);
 
   useEffect(() => { st.current.autoRotate = autoRotate; }, [autoRotate]);
-  useEffect(() => { st.current.onPick = (i: number) => nav(`/county/${atlas.counties.fips[i]}`); }, [nav, atlas]);
+  useEffect(() => { st.current.onPick = (i: number) => nav(`/county/${atlas.counties.fips[i]}`); st.current.onPickCity = (i: number) => places && nav(`/city/${places.geoid[i]}`); }, [nav, atlas, places]);
   useEffect(() => {
     const { base, borders, renderer } = st.current;
     if (!base) return;
@@ -132,6 +142,11 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
     const vmax = Math.max(...v.filter((x): x is number => x !== null && Number.isFinite(x)));
     const vmin = Math.min(0, ...v.filter((x): x is number => x !== null && Number.isFinite(x)));
     const maxH = 70 * exaggeration;
+    if (cityMetric) {
+      meshes.forEach((mm) => (mm.material as THREE.MeshStandardMaterial).color.set(dark ? '#1c3456' : '#d5dce5'));
+      st.current.anim = { t0: performance.now(), from: meshes.map((mm) => mm.scale.z), to: meshes.map(() => 0.6) };
+      return;
+    }
     const to = meshes.map((mm) => {
       const i = mm.userData.i as number | undefined;
       const x = i === undefined ? null : v[i];
@@ -141,15 +156,54 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
       return 0.6 + Math.max(0, t) * maxH;
     });
     st.current.anim = { t0: performance.now(), from: meshes.map((mm) => mm.scale.z), to };
-  }, [metric, atlas, exaggeration, heightMode, geo]);
+  }, [metric, atlas, exaggeration, heightMode, geo, cityMetric, dark]);
+
+  // City spikes
+  useEffect(() => {
+    const { scene } = st.current;
+    if (!scene) return;
+    if (st.current.cityMesh) { scene.remove(st.current.cityMesh); st.current.cityMesh.geometry.dispose(); st.current.cityMesh.material.dispose(); st.current.cityMesh = null; }
+    if (!cityMetric || !places) return;
+    const xy = cityTopoXY(atlas, topo, places);
+    const v = places.values[cityMetric];
+    const m = places.metricByKey[cityMetric];
+    const pop = places.values.population;
+    const sc = quantileScale(v, m.higherIsBetter === false ? chroma.interpolateYlOrRd : (t) => chroma.interpolatePlasma(0.25 + t * 0.75));
+    const geom = new THREE.CylinderGeometry(1, 1, 1, 8); geom.rotateX(Math.PI / 2); geom.translate(0, 0, 0.5);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, emissive: 0x222222 });
+    const im = new THREE.InstancedMesh(geom, mat, places.n);
+    const m4 = new THREE.Matrix4(), col = new THREE.Color();
+    const isPop = cityMetric === 'population';
+    const lmin = Math.log(2500), lmax = Math.log(8.5e6);
+    const maxH = 110 * exaggeration;
+    for (let i = 0; i < places.n; i++) {
+      const x = v[i];
+      if (!Number.isFinite(xy[2 * i]) || x === null) { m4.makeScale(0.0001, 0.0001, 0.0001); im.setMatrixAt(i, m4); continue; }
+      const p2 = geo.P([xy[2 * i], xy[2 * i + 1]]);
+      const t = isPop ? (Math.log(Math.max(2500, x)) - lmin) / (lmax - lmin) : (placePct(places, cityMetric, x) || 0) / 100;
+      const h = 0.8 + Math.pow(Math.max(0, t), isPop ? 1.6 : 1.3) * maxH;
+      const rad = 0.45 + Math.min(2.6, Math.sqrt((pop[i] ?? 2500) / 2500) * 0.12);
+      m4.makeScale(rad, rad, h); m4.setPosition(p2.x, p2.y, 0.7);
+      im.setMatrixAt(i, m4); im.setColorAt(i, col.set(sc.color(x)));
+    }
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    scene.add(im); st.current.cityMesh = im;
+  }, [cityMetric, places, geo, exaggeration, atlas, topo]);
 
   const m = atlas.metricByKey[metric];
   return (
     <div className={`map3d ${dark ? 'dark' : ''}`} style={{ height }}>
       <div ref={wrap} className="map3d-canvas" />
       {!ok && <div className="map3d-msg">3D view needs WebGL, which this browser doesn't support.</div>}
-      <div className="map3d-hint">Drag to rotate · Right-drag to pan · Scroll to zoom · Click a county to open it</div>
-      {hover && (
+      <div className="map3d-hint">Drag to rotate · Right-drag to pan · Scroll to zoom · Click {cityMetric ? 'a city' : 'a county'} to open it</div>
+      {hover && hover.city && places && cityMetric && (
+        <div className="map-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
+          <b>{placeLabel(places, hover.i, (s) => atlas.states[s]?.abbr || s)}</b>
+          <div>{places.metricByKey[cityMetric].label}: {fmt(places.metricByKey[cityMetric] as any, places.values[cityMetric][hover.i], { unit: true })}</div>
+          <div className="small muted">Population {(places.values.population[hover.i] ?? 0).toLocaleString()} · click to open</div>
+        </div>
+      )}
+      {hover && !hover.city && (
         <div className="map-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
           <b>{countyLabel(atlas, hover.i)}</b>
           <div>{m.label}: {fmt(m, atlas.counties.values[metric][hover.i], { unit: true })}</div>

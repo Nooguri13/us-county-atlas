@@ -5,7 +5,7 @@ import { useAtlas } from '../lib/data';
 import { NO_DATA, quantileScale, schemeFor } from '../lib/colors';
 
 const W = 975, H = 610;
-let cache: { topo: unknown; shapes: { i: number | undefined; p: Path2D }[]; borders: Path2D } | null = null;
+let cache: { topo: unknown; shapes: { i: number | undefined; p: Path2D }[]; borders: Path2D; proj: any } | null = null;
 
 function useShapes() {
   const { atlas, topo } = useAtlas();
@@ -18,16 +18,18 @@ function useShapes() {
     const path = geoPath(proj);
     const shapes = counties.map((f) => ({ i: atlas.index[String(f.id).padStart(5, '0')], p: new Path2D(path(f) || '') }));
     const borders = new Path2D(path(mesh(topo, objs.states, (a: any, b: any) => a !== b) as any) || '');
-    cache = { topo, shapes, borders };
+    cache = { topo, shapes, borders, proj };
     return cache;
   }, [atlas, topo]);
 }
 
 /** Lightweight canvas county map for small multiples and backgrounds. */
-export default function MiniMap({ metric, colors, scheme = 'auto', borderColor = '#ffffff', background }: { metric?: string; colors?: (string | null)[]; scheme?: string; borderColor?: string; background?: string }) {
+export interface MapPoint { x: number; y: number; color: string; r: number; label?: string }
+
+export default function MiniMap({ metric, colors, scheme = 'auto', borderColor = '#ffffff', background, points }: { metric?: string; colors?: (string | null)[]; scheme?: string; borderColor?: string; background?: string; points?: MapPoint[] }) {
   const { atlas } = useAtlas();
   const ref = useRef<HTMLCanvasElement>(null);
-  const { shapes, borders } = useShapes();
+  const { shapes, borders, proj } = useShapes();
   const fills = useMemo(() => {
     if (colors) return colors;
     const m = atlas.metricByKey[metric!];
@@ -48,11 +50,20 @@ export default function MiniMap({ metric, colors, scheme = 'auto', borderColor =
       if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, W, H); }
       for (const s of shapes) { ctx.fillStyle = s.i === undefined ? NO_DATA : fills[s.i] ?? NO_DATA; ctx.fill(s.p); }
       ctx.strokeStyle = borderColor; ctx.lineWidth = 0.8 * W / (w || W) * 1.2; ctx.stroke(borders);
+      if (points) {
+        for (const pt of points) {
+          const q = proj([pt.x, pt.y]); if (!q || !Number.isFinite(q[0])) continue;
+          ctx.beginPath(); ctx.arc(q[0], q[1], pt.r, 0, Math.PI * 2); ctx.fillStyle = pt.color; ctx.fill();
+          ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke();
+        }
+        ctx.font = 'bold 11px Public Sans, sans-serif'; ctx.fillStyle = '#0b1d36';
+        for (const pt of points) { if (!pt.label) continue; const q = proj([pt.x, pt.y]); if (!q) continue; ctx.fillText(pt.label, q[0] + pt.r + 2, q[1] + 4); }
+      }
     };
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(c);
     return () => ro.disconnect();
-  }, [shapes, borders, fills, borderColor, background]);
+  }, [shapes, borders, fills, borderColor, background, points, proj]);
   return <canvas ref={ref} style={{ width: '100%', aspectRatio: `${W} / ${H}`, display: 'block' }} />;
 }

@@ -4,6 +4,7 @@ import AreaSearch from './AreaSearch';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
+  { to: '/match', label: 'Find your place' },
   { to: '/story', label: 'Data story' },
   { to: '/explore', label: 'Explore' },
   { to: '/trends', label: 'Trends' },
@@ -12,13 +13,13 @@ const NAV = [
   { to: '/leaderboard', label: 'Rankings' },
   { to: '/states', label: 'States' },
   { to: '/compare', label: 'Compare' },
-  { to: '/safety', label: 'Safety' },
-  { to: '/environment', label: 'Fire & environment' },
-  { to: '/jobs', label: 'Jobs' },
   { to: '/ai', label: 'AI insights' },
-  { to: '/finder', label: 'Finder' },
-  { to: '/about', label: 'About' },
-];
+  { to: '/safety', label: 'Safety', more: true },
+  { to: '/environment', label: 'Fire & environment', more: true },
+  { to: '/jobs', label: 'Jobs', more: true },
+  { to: '/finder', label: 'County finder', more: true },
+  { to: '/about', label: 'About & sources', more: true },
+] as { to: string; label: string; end?: boolean; more?: boolean }[];
 
 export const SESSION_URL = 'https://app.devin.ai/sessions/2adc9477816b4d95a5c33a92d4c2158d';
 
@@ -59,11 +60,17 @@ export default function Layout() {
         </div>
         <nav className={`mainnav ${open ? 'open' : ''}`} aria-label="Primary">
           <div className="container">
-            {NAV.map((n) => (
+            {NAV.filter((n) => !n.more).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
                 {n.label}
               </NavLink>
             ))}
+            <div className={`nav-more ${NAV.some((n) => n.more && loc.pathname.startsWith(n.to)) ? 'active' : ''}`} tabIndex={0}>
+              <span>More ▾</span>
+              <div className="nav-menu">
+                {NAV.filter((n) => n.more).map((n) => <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'active' : '')}>{n.label}</NavLink>)}
+              </div>
+            </div>
           </div>
         </nav>
       </header>
@@ -79,11 +86,11 @@ export default function Layout() {
           </div>
           <div>
             <h4>Explore</h4>
-            {NAV.slice(1, 10).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            {NAV.slice(1, 11).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </div>
           <div>
             <h4>Topics</h4>
-            {NAV.slice(10).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            {NAV.slice(11).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </div>
           <div>
             <h4>Sources</h4>
