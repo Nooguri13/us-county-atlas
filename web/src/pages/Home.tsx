@@ -57,6 +57,8 @@ export default function Home() {
           <div style={{ maxWidth: 560, marginTop: 18 }}><CountySearch placeholder="Search a county or state, e.g. Cook County, IL" /></div>
           <div className="hero-actions">
             <Link className="btn gold" to="/explore">Open the factor explorer</Link>
+            <Link className="btn ghost" to="/compare">Compare two places ⚔</Link>
+            <Link className="btn ghost" to="/leaderboard?lv=city">Rank 10,000+ cities</Link>
             <Link className="btn ghost" to="/trends">55 years of trends</Link>
             <Link className="btn ghost" to="/3d">3D view</Link>
             <Link className="btn ghost" to="/story">Read the data story</Link>

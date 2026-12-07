@@ -10,7 +10,7 @@ import { radarOption } from '../lib/charts';
 import { RADAR_DIMS, goodPct } from '../lib/derived';
 import { PALETTE } from '../lib/colors';
 
-export default function Compare() {
+export default function CompareMulti() {
   const { atlas } = useAtlas();
   const [sp, setSp] = useSearchParams();
   const sel = (sp.get('c') || '06037,17031,48201,04013').split(',').filter((f) => atlas.index[f] !== undefined).slice(0, 5);

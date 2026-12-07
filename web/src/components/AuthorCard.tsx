@@ -18,11 +18,11 @@ export default function AuthorCard() {
       <div className="author-stats">
         <div><b>{atlas.n.toLocaleString()}</b><span>counties</span></div>
         <div><b>{atlas.metrics.length}</b><span>indicators</span></div>
-        <div><b>1.4M</b><span>data points</span></div>
+        <div><b>1.7M</b><span>data points</span></div>
         <div><b>1969–2025</b><span>years of history</span></div>
-        <div><b>17</b><span>pages</span></div>
+        <div><b>20</b><span>pages</span></div>
         <div><b>12+</b><span>chart types</span></div>
-        <div><b>8</b><span>public sources</span></div>
+        <div><b>10</b><span>public sources</span></div>
       </div>
     </div>
   );

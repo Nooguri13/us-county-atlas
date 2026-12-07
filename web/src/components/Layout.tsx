@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import CountySearch from './CountySearch';
+import AreaSearch from './AreaSearch';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -9,7 +9,7 @@ const NAV = [
   { to: '/trends', label: 'Trends' },
   { to: '/3d', label: '3D view' },
   { to: '/gallery', label: 'Map gallery' },
-  { to: '/rankings', label: 'Top 10' },
+  { to: '/leaderboard', label: 'Rankings' },
   { to: '/states', label: 'States' },
   { to: '/compare', label: 'Compare' },
   { to: '/safety', label: 'Safety' },
@@ -54,7 +54,7 @@ export default function Layout() {
               <div className="brand-tag">Every county. Every factor. One map.</div>
             </div>
           </Link>
-          <div className="masthead-search"><CountySearch compact /></div>
+          <div className="masthead-search"><AreaSearch compact /></div>
           <button className="menu-btn" onClick={() => setOpen(!open)} aria-expanded={open}>Menu</button>
         </div>
         <nav className={`mainnav ${open ? 'open' : ''}`} aria-label="Primary">

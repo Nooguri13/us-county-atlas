@@ -9,7 +9,10 @@ import Rankings from './pages/Rankings';
 import States from './pages/States';
 import StatePage from './pages/StatePage';
 import CountyPage from './pages/CountyPage';
-import Compare from './pages/Compare';
+import Versus from './pages/Versus';
+import CompareMulti from './pages/CompareMulti';
+import Leaderboard from './pages/Leaderboard';
+import CityPage from './pages/CityPage';
 import Safety from './pages/Safety';
 import Environment from './pages/Environment';
 import Jobs from './pages/Jobs';
@@ -51,7 +54,10 @@ export default function App() {
             <Route path="states" element={<States />} />
             <Route path="state/:st" element={<StatePage />} />
             <Route path="county/:fips" element={<CountyPage />} />
-            <Route path="compare" element={<Compare />} />
+            <Route path="compare" element={<Versus />} />
+            <Route path="compare/multi" element={<CompareMulti />} />
+            <Route path="leaderboard" element={<Leaderboard />} />
+            <Route path="city/:geoid" element={<CityPage />} />
             <Route path="safety" element={<Safety />} />
             <Route path="environment" element={<Environment />} />
             <Route path="jobs" element={<Jobs />} />
