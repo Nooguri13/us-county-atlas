@@ -564,3 +564,5 @@ html.dark .cs-node b { color: #8cc4ff; }
 .mv-hero div { display: flex; flex-direction: column; gap: 2px; } .mv-hero small { color: #c9d6e6; font-size: 1rem; } .mv-hero b { font: 900 3.2rem Merriweather, serif; color: #ffbe2e; }
 .mv-hero p { margin: 10px 0 0; font-weight: 700; } .mv-hero p.ok { color: #70e17b; } .mv-hero p.no { color: #ff9b94; }
 @media (max-width: 760px) { .mv-form { grid-template-columns: 1fr; } .kbd-btn { display: none; } }
+
+.fav-wrap { display: inline-flex; align-items: center; gap: 8px; } .fav-btn { background: #fff; color: #1a4480; border: 1px solid #1a4480; } .fav-btn.on { background: #ffbe2e; color: #1b1b1b; border-color: #e5a000; }

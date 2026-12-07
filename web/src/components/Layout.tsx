@@ -21,6 +21,7 @@ const NAV = [
   { to: '/case-study', label: 'How I built it', more: true },
   { to: '/disasters', label: 'Disaster explorer', more: true },
   { to: '/present', label: '▶ Presentation mode', more: true },
+  { to: '/my', label: '★ My places', more: true },
   { to: '/moving', label: 'Moving calculator', more: true },
   { to: '/play', label: 'Higher or Lower game', more: true },
   { to: '/data', label: 'Download data', more: true },

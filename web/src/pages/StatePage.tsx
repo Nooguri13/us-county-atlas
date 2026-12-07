@@ -5,6 +5,7 @@ import { fmt, ordinal } from '../lib/format';
 import TrendPanel from '../components/TrendPanel';
 import { StateReportPanel } from './ReportCard';
 import Panel, { Kpi, PageHeader } from '../components/Panel';
+import FavButton from '../components/FavButton';
 import { FactorChips, MetricSelect } from '../components/Pickers';
 import USMap from '../components/USMap';
 import Chart from '../components/Chart';
@@ -32,7 +33,7 @@ export default function StatePage() {
     <>
       <PageHeader eyebrow={`State profile · ${S.region} region`} title={S.name}>
         {idx.length} counties · population {fmt(atlas.metricByKey.population, S.values.population)} · <Link to={`/explore/${metric}?st=${st}`}>open in factor explorer</Link>
-      </PageHeader>
+      <div style={{ marginTop: 10 }}><FavButton id={`s:${st}`} /></div></PageHeader>
       <div className="container section">
         <div className="kpis">
           {['population', 'income', 'unemployment', 'crash_deaths', 'wildfire_risk', 'pm25', 'life_expectancy', 'avg_pay'].map((k) => {

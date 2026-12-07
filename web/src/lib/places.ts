@@ -11,6 +11,12 @@ export function loadPlaces(): Promise<Places> {
     raw.geoid.forEach((g: string, i: number) => (index[g] = i));
     const metricByKey: Record<string, PlaceMetric> = {};
     raw.metrics.forEach((m: PlaceMetric) => (metricByKey[m.key] = m));
+    const g = ['hispanic', 'white', 'black', 'asian'].map((k) => raw.values[k] as Val[]);
+    if (g.every(Boolean)) {
+      raw.values.diversity = raw.geoid.map((_: string, i: number) => { const xs = g.map((c) => c[i]); if (xs.some((x) => x === null)) return null; const sh = xs.map((x) => (x as number) / 100); const o = Math.max(0, 1 - sh.reduce((s, x) => s + x, 0)); return Math.round((1 - [...sh, o].reduce((s, x) => s + x * x, 0)) * 1000) / 10; });
+      const dm = { key: 'diversity', label: 'Diversity index', category: 'People', fmt: 'pct' as Fmt, higherIsBetter: null, source: 'Computed from Census ACS 2019–2023', description: 'Chance that two random residents belong to different racial/ethnic groups (Hispanic, White, Black, Asian, other)' };
+      raw.metrics.push(dm); metricByKey.diversity = dm;
+    }
     const sorted: Record<string, number[]> = {};
     for (const m of raw.metrics) sorted[m.key] = (raw.values[m.key] as Val[]).filter((v): v is number => v !== null).sort((a, b) => a - b);
     return { ...raw, index, metricByKey, sorted, n: raw.geoid.length };
