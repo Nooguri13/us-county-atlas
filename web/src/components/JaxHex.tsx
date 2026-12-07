@@ -33,7 +33,7 @@ function useHexColors(data: HexData, grp: string, metric: HexMetric, cc: (c: str
   }, [data, grp, metric, cc, dark]);
 }
 
-export function HexMap({ data, grp, metric, cc }: { data: HexData; grp: string; metric: HexMetric; cc: (c: string) => string }) {
+export function HexMap({ data, grp, metric, cc, keep }: { data: HexData; grp: string; metric: HexMetric; cc: (c: string) => string; keep?: (h: Hex) => boolean }) {
   const s = data.size;
   const { shown, val, color, sc } = useHexColors(data, grp, metric, cc);
   const fv = (v: number) => metric === 'n' ? Math.round(v).toLocaleString() : usd(v) + (metric === 'dens' ? '/ac' : '');
@@ -43,7 +43,7 @@ export function HexMap({ data, grp, metric, cc }: { data: HexData; grp: string; 
   return (
     <div style={{ position: 'relative' }}>
       <svg viewBox={`${b[0]} ${-b[3]} ${b[2] - b[0]} ${b[3] - b[1]}`} style={{ width: '100%', height: 'auto', maxHeight: 640, display: 'block', background: 'var(--surface-alt, #f1f4f8)', borderRadius: 10 }}>
-        {shown.map((h) => <polygon key={h.q + ',' + h.r} points={pts(h)} fill={color(h)} stroke={hov === h ? '#d83933' : 'rgba(255,255,255,.35)'} strokeWidth={hov === h ? 60 : 12} onMouseEnter={() => setHov(h)} onMouseLeave={() => setHov(null)} />)}
+        {shown.map((h) => <polygon key={h.q + ',' + h.r} points={pts(h)} fill={keep && !keep(h) ? 'rgba(140,150,165,.22)' : color(h)} stroke={hov === h ? '#d83933' : 'rgba(255,255,255,.35)'} strokeWidth={hov === h ? 60 : 12} onMouseEnter={() => setHov(h)} onMouseLeave={() => setHov(null)} />)}
       </svg>
       {metric !== 'top' && sc.quantiles().length > 0 && <div className="jx-legend">{sc.range().map((c, i) => <span key={c}><i style={{ background: c }} />{i === 0 ? '< ' + fv(sc.quantiles()[0]) : i === sc.range().length - 1 ? '≥ ' + fv(sc.quantiles()[i - 1]) : fv(sc.quantiles()[i - 1]) + '–' + fv(sc.quantiles()[i])}</span>)}</div>}
       {hov && <div className="jx-tip"><b>{hov.n.toLocaleString()} parcels in this hexagon</b><span>Median just value {usd(hov.med)}</span>{hov.sale != null && <span>Single-family 2024–26 median sale {usd(hov.sale)}</span>}<span>Value density {usd(hov.tot / hexAcres(s))} per acre</span><span>Most common use: {hov.top}</span>{grp !== 'All' && <span>{grp}: {(hov.g[grp]?.[0] ?? 0).toLocaleString()} parcels{metric !== 'n' && val(hov) != null && metric !== 'top' ? ` · ${usd(val(hov))}` : ''}</span>}</div>}

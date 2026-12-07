@@ -105,6 +105,12 @@ export default function JaxProperty() {
   useEffect(() => { fetch('/data/jax_hex.json').then((r) => r.json()).then(setHex); }, []);
   const [ls, setLs] = useState<{ k: string; d: number }>({ k: 'med', d: -1 });
   const [mh, setMh] = useState(110);
+  const [mon, setMon] = useState<Record<string, Record<string, [number, number | null]>> | null>(null);
+  useEffect(() => { fetch('/data/jax_month.json').then((r) => r.json()).then(setMon); }, []);
+  const [pg, setPg] = useState('Single-family');
+  const [bud, setBud] = useState(350000);
+  const [za, setZa] = useState('32207');
+  const [zb, setZb] = useState('32256');
   useEffect(() => { const m = document.querySelector('.masthead') as HTMLElement | null; if (m) setMh(m.offsetHeight); }, [jax]);
   if (!jax) return <div className="container section">Loading Jacksonville property data…</div>;
   const cats = Object.entries(jax.uses.reduce((m, u) => { (m[u.cat] ||= { n: 0, total: 0, acres: 0 }); m[u.cat].n += u.n; m[u.cat].total += u.total || 0; m[u.cat].acres += u.acres; return m; }, {} as Record<string, { n: number; total: number; acres: number }>)).sort((a, b) => b[1].n - a[1].n);
@@ -123,6 +129,22 @@ export default function JaxProperty() {
   const floodShare = groupNames.map((g) => { const t = cats.find(([c]) => c === g)?.[1].total || 0; const f = FZ.slice(0, 2).reduce((a, k) => a + (jax.flood[k]?.[g]?.total || 0), 0); return [g, t ? Math.round(1000 * f / t) / 10 : 0] as [string, number]; }).sort((a, b) => b[1] - a[1]);
   const LB: [string, string][] = [['zip', 'ZIP'], ['city', 'City'], ['n', 'Parcels'], ['med', 'Median just value'], ['sf_med', 'Single-family median'], ['sale_med', "Median sale '24–26"], ['homestead', 'Homestead %'], ['total', 'Total value']];
   const maxMed = Math.max(...jax.zips.map((x) => x.med || 0));
+  const pulse = (() => {
+    const d = mon?.[pg] || {}; const months = Object.keys(d).sort().slice(0, -2);
+    const roll = months.map((_, i) => { const xs = months.slice(Math.max(0, i - 2), i + 1).map((m) => d[m][1]).filter((v): v is number => v != null); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; });
+    const last12 = months.slice(-12), prev12 = months.slice(-24, -12);
+    const sum = (ms: string[]) => ms.reduce((a, m) => a + (d[m]?.[0] || 0), 0);
+    const r0 = roll[roll.length - 1], r1 = roll[roll.length - 13];
+    const kpis: [string, string][] = [[sum(last12).toLocaleString(), `sales, last 12 months (to ${months[months.length - 1] || ''})`], [usd(r0), 'median price, latest 3-month average'], [r0 && r1 ? (r0 >= r1 ? '+' : '') + (100 * (r0 - r1) / r1).toFixed(1) + '%' : '—', 'price change vs a year earlier'], [usd(Math.max(...roll.filter((v): v is number => v != null))), 'highest 3-month average since 2015']];
+    void prev12; return { d, months, roll, kpis };
+  })();
+  const budHex = hex ? hex.hexes.filter((h) => (h.g['Single-family']?.[1] ?? Infinity) <= bud) : [];
+  const budHomes = budHex.reduce((a, h) => a + (h.g['Single-family']?.[0] || 0), 0);
+  const budZips = jax.zips.filter((x) => x.sf_med != null && x.sf_med <= bud).sort((a, b) => (b.sf_med || 0) - (a.sf_med || 0));
+  const zipOpts = [...jax.zips].sort((a, b) => a.zip.localeCompare(b.zip)).map((x) => <option key={x.zip} value={x.zip}>{x.zip} · {x.city}</option>);
+  const ZA = jax.zips.find((x) => x.zip === za), ZB = jax.zips.find((x) => x.zip === zb);
+  const pctf = (v: number | null) => v == null ? '—' : v + '%';
+  const VSROWS: [string, (x: any) => number | null, (v: number | null) => string][] = [['Parcels', (x) => x.n, (v) => v == null ? '—' : v.toLocaleString()], ['Median just value', (x) => x.med, usd], ['Average just value', (x) => x.avg, usd], ['Single-family median', (x) => x.sf_med, usd], ["Median sale '24–26", (x) => x.sale_med, usd], ["Sales '24–26", (x) => x.sale_n, (v) => v == null ? '—' : v.toLocaleString()], ['Homestead share', (x) => x.homestead, pctf], ['Average home lot (acres)', (x) => x.sf_lot, (v) => v == null ? '—' : v.toFixed(2)], ['Total just value', (x) => x.total, usd], ['Total acres', (x) => x.acres, (v) => v == null ? '—' : Math.round(v).toLocaleString()]];
   const mvLabel = { gmed: `Median just value, ${gl}`, gsale: `Median sale price of ${gl} parcels sold 2024–2026`, gn: `Number of ${gl} parcels`, med: 'Median just value, all parcels', homestead: 'Homestead share of single-family homes (%)' }[mv];
   return (
     <>
@@ -138,7 +160,7 @@ export default function JaxProperty() {
           <div className="jx-hero-by">Built by Sai Rithwik Nooguri · Data: City of Jacksonville JaxGIS &amp; Duval County Property Appraiser</div>
         </div>
       </div>
-      <nav className="jx-nav" style={{ top: mh }}><div className="container">{[['lookup', 'Lookup'], ['uses', 'Property Use'], ['zipmap', 'ZIP map'], ['hex', 'Hex map'], ['history', 'Price history'], ['compare', 'Compare groups'], ['flood', 'Flood risk'], ['leader', 'ZIP leaderboard'], ['codes', 'All codes'], ['more', 'More charts']].map(([id, l]) => <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }}>{l}</a>)}</div></nav>
+      <nav className="jx-nav" style={{ top: mh }}><div className="container">{[['lookup', 'Lookup'], ['uses', 'Property Use'], ['zipmap', 'ZIP map'], ['hex', 'Hex map'], ['history', 'Price history'], ['compare', 'Compare groups'], ['pulse', 'Market pulse'], ['budget', 'Budget finder'], ['flood', 'Flood risk'], ['leader', 'ZIP leaderboard'], ['zipvs', 'ZIP vs ZIP'], ['codes', 'All codes'], ['more', 'More charts']].map(([id, l]) => <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }}>{l}</a>)}</div></nav>
       <div className="container section">
         <div id="lookup" />
         <Lookup uses={jax.uses} />
@@ -174,6 +196,15 @@ export default function JaxProperty() {
           {h3 ? <Hex3D data={hex} grp={hg === 'grp' && hm !== 'top' ? grp : 'All'} metric={hm} cc={cc} /> : <HexMap data={hex} grp={hg === 'grp' && hm !== 'top' ? grp : 'All'} metric={hm} cc={cc} />}
           {hm === 'top' && <div className="jx-chips" style={{ marginTop: 10 }}>{groupNames.map((g) => <span key={g} className="jx-sub" style={{ margin: 0 }}><span className="jx-dot" style={{ background: cc(g) }} />{g}</span>)}</div>}
         </Panel>}
+        {hex && <><div id="budget" />
+        <Panel title="Home budget finder" subtitle="Drag the slider to set a budget. Neighborhood hexagons where the median single-family just value fits it stay colored; the rest are greyed out.">
+          <div className="jx-budget"><label>Budget <b>{usd(bud)}</b></label><input type="range" min={100000} max={1500000} step={25000} value={bud} onChange={(e) => setBud(+e.target.value)} />
+            <div className="jx-bstats"><div><b>{budHex.length.toLocaleString()}</b><span>neighborhoods fit</span></div><div><b>{budHomes.toLocaleString()}</b><span>single-family homes in them</span></div><div><b>{Math.round(100 * budHomes / (jax.groups['Single-family'].n || 1))}%</b><span>of Duval's single-family homes</span></div></div></div>
+          <div className="jx-mapgrid"><HexMap data={hex} grp="Single-family" metric="med" cc={cc} keep={(h) => (h.g['Single-family']?.[1] ?? Infinity) <= bud} />
+            <div><h4 className="jx-sub">ZIP codes with a single-family median within {usd(bud)}</h4>
+              <div className="jx-zlist">{budZips.length ? budZips.map((zz) => <button key={zz.zip} onClick={() => { setSel(zz.zip); const el = document.getElementById('zipmap'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }}><b>{zz.zip}</b><span>{zz.city}</span><em>{usd(zz.sf_med)}</em></button>) : <p className="muted">No ZIP code has a median this low; lower-priced pockets still show on the map.</p>}</div></div></div>
+        </Panel>
+        <div style={{ height: 18 }} /></>}
         <div id="history" />
         <Panel title={`${grp} sale price history, ${price[0]?.[0] ?? ''}–${price[price.length - 1]?.[0] ?? ''}`} subtitle="Median price of each parcel's most recent sale of $10K or more, by year of that sale (older sales are only counted if the parcel hasn't sold since). Years with fewer than 10 sales are hidden. A sale covering several parcels shows the full price on each, which inflates medians for vacant land and commercial groups. Bars: number of those sales. Nominal dollars.">
           <Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 70, right: 70, top: 40, bottom: 50 }, dataZoom: [{ type: 'slider', height: 16, bottom: 6 }], xAxis: { type: 'category', data: price.map(([y]) => y) }, yAxis: [{ type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, { type: 'value', splitLine: { show: false } }], series: [{ name: 'Median sale price', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 3, color: cc(grp) }, itemStyle: { color: cc(grp) }, areaStyle: { opacity: 0.12, color: cc(grp) }, data: price.map(([, p]) => p.med) }, { name: 'Parcels sold', type: 'bar', yAxisIndex: 1, itemStyle: { color: 'rgba(250,180,40,.55)' }, data: price.map(([, p]) => p.n) }] } as any} height={360} />
@@ -190,6 +221,13 @@ export default function JaxProperty() {
           <Panel title="Recent sales by Property Use group" subtitle="Parcels sold 2024–2026 for $10K or more, and their median price"><Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 140, right: 60, top: 40, bottom: 30 }, xAxis: [{ type: 'value', name: 'sales' }, { type: 'value', show: false }], yAxis: { type: 'category', inverse: true, data: [...groupNames].sort((a, b) => jax.groups[b].sale_n - jax.groups[a].sale_n) }, series: [{ name: 'Sales', type: 'bar', data: [...groupNames].sort((a, b) => jax.groups[b].sale_n - jax.groups[a].sale_n).map((g) => ({ value: jax.groups[g].sale_n, itemStyle: { color: cc(g) } })) }, { name: 'Median price', type: 'scatter', xAxisIndex: 1, symbolSize: 12, itemStyle: { color: '#0b1d36' }, tooltip: { valueFormatter: (v: number) => usd(v) }, data: [...groupNames].sort((a, b) => jax.groups[b].sale_n - jax.groups[a].sale_n).map((g) => jax.groups[g].sale_med) }] } as any} height={420} /></Panel>
         </div>
         <div style={{ height: 18 }} />
+        {mon && <><div id="pulse" />
+        <Panel title={`Monthly market pulse: ${pg}`} subtitle="Parcels sold for $10K or more each month since 2015, by month of each parcel's most recent sale, with the median price and its 3-month average. Parcels that sold again later count only in their latest month, so earlier months are undercounted. The two most recent months are left out because new sales take time to be recorded.">
+          <div className="jx-chips">{Object.keys(mon).map((g) => <button key={g} className={g === pg ? 'on' : ''} onClick={() => setPg(g)}><span className="jx-dot" style={{ background: g === 'All parcels' ? '#0b1d36' : cc(g) }} />{g}</button>)}</div>
+          <div className="potd-stats jx-gs jx-gs4">{pulse.kpis.map(([b, t]) => <div key={t}><b>{b}</b><span>{t}</span></div>)}</div>
+          <Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 70, right: 60, top: 40, bottom: 50 }, dataZoom: [{ type: 'slider', height: 16, bottom: 6 }], xAxis: { type: 'category', data: pulse.months }, yAxis: [{ type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, { type: 'value', splitLine: { show: false } }], series: [{ name: 'Sales', type: 'bar', yAxisIndex: 1, itemStyle: { color: 'rgba(250,180,40,.55)' }, data: pulse.months.map((m) => pulse.d[m]?.[0] ?? null) }, { name: 'Median price', type: 'line', symbol: 'none', lineStyle: { width: 1, color: '#9aa9bd' }, itemStyle: { color: '#9aa9bd' }, data: pulse.months.map((m) => pulse.d[m]?.[1] ?? null), tooltip: { valueFormatter: (v: number) => usd(v) } }, { name: '3-month average', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 3, color: pg === 'All parcels' ? '#0b1d36' : cc(pg) }, itemStyle: { color: pg === 'All parcels' ? '#0b1d36' : cc(pg) }, data: pulse.roll, tooltip: { valueFormatter: (v: number) => usd(v) } }] } as any} height={380} />
+        </Panel>
+        <div style={{ height: 18 }} /></>}
         <div id="flood" />
         <Panel title="Flood risk exposure" subtitle="Parcels and just value inside FEMA flood zones. VE is the coastal high-hazard zone with wave action; A/AE is the 1%-a-year (100-year) floodplain; the 0.2% zone is the 500-year floodplain.">
           <div className="jx-flood-kpis">{FZ.map((k, i) => { const f = jax.flood[k] || {}; const n = Object.values(f).reduce((a, x) => a + x.n, 0); const v = Object.values(f).reduce((a, x) => a + (x.total || 0), 0); return <div key={k} className={'fz' + i}><span>{k}</span><b>{usd(v)}</b><small>{n.toLocaleString()} parcels · {(100 * v / total).toFixed(1)}% of county value</small></div>; })}</div>
@@ -206,6 +244,15 @@ export default function JaxProperty() {
               <td><span className="jx-rank">{i + 1}</span><b>{zz.zip}</b></td><td>{zz.city}</td><td className="num">{zz.n.toLocaleString()}</td>
               <td className="num"><div className="jx-bar"><i style={{ width: (100 * (zz.med || 0) / maxMed) + '%' }} /><span>{usd(zz.med)}</span></div></td>
               <td className="num">{usd(zz.sf_med)}</td><td className="num">{usd(zz.sale_med)}</td><td className="num">{zz.homestead != null ? zz.homestead + '%' : '—'}</td><td className="num">{usd(zz.total)}</td></tr>)}</tbody></table></div>
+        </Panel>
+        <div style={{ height: 18 }} />
+        <div id="zipvs" />
+        <Panel title="ZIP vs ZIP" subtitle="Pick any two ZIP codes to compare them side by side.">
+          <div className="jx-vs-pick"><select value={za} onChange={(e) => setZa(e.target.value)} style={{ borderColor: '#d83933' }}>{zipOpts}</select><span>VS</span><select value={zb} onChange={(e) => setZb(e.target.value)} style={{ borderColor: '#1a4480' }}>{zipOpts}</select></div>
+          {ZA && ZB && <div className="grid g2">
+            <div className="jx-vs">{VSROWS.map(([l, f, fm]) => { const a = f(ZA), b = f(ZB); const m = Math.max(a || 0, b || 0) || 1; return <div key={l} className="jx-vs-row"><div className="jx-vs-a"><span>{fm(a)}</span><i style={{ width: (72 * (a || 0) / m) + '%' }} /></div><div className="jx-vs-l">{l}</div><div className="jx-vs-b"><i style={{ width: (72 * (b || 0) / m) + '%' }} /><span>{fm(b)}</span></div></div>; })}</div>
+            <Chart option={{ tooltip: { trigger: 'item', valueFormatter: (v: number) => v.toLocaleString() + ' parcels' }, title: [{ text: `${ZA.zip} ${ZA.city}`, left: '25%', top: 0, textAlign: 'center', textStyle: { fontSize: 13, color: '#d83933' } }, { text: `${ZB.zip} ${ZB.city}`, left: '75%', top: 0, textAlign: 'center', textStyle: { fontSize: 13, color: '#1a4480' } }], series: [ZA, ZB].map((zz, i) => ({ type: 'pie', radius: ['30%', '55%'], center: [i ? '75%' : '25%', '50%'], label: { show: false }, data: Object.entries(zz.mix).map(([name, v]) => ({ name, value: v.n, itemStyle: { color: cc(name) } })) })) } as any} height={340} />
+          </div>}
         </Panel>
         <div style={{ height: 18 }} />
         <div id="codes" />
