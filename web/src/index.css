@@ -647,3 +647,4 @@ html.dark .cs-node b { color: #8cc4ff; }
 @media (max-width: 900px) { .jx-budget { grid-template-columns: 1fr; } .jx-gs4 { grid-template-columns: repeat(2, 1fr); } }
 .jx-nav .container { scrollbar-width: none; } .jx-nav .container::-webkit-scrollbar { display: none; } .jx-nav a { padding: 6px 10px; font-size: .82rem; }
 .jx-vs-a i, .jx-vs-b i { max-width: none; flex-shrink: 0; }
+.jx-vs .trk { flex: 0 0 62%; display: flex; } .jx-vs-a .trk { justify-content: flex-end; } .jx-vs .trk i { max-width: none; }
