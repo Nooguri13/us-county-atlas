@@ -36,7 +36,7 @@ npm install
 npm run dev
 ```
 
-The processed datasets are included in `web/public/data`. To rebuild them from the official sources, run the scripts in `scripts/` (for example `python3 scripts/build_jax.py`).
+The processed datasets are included in `web/public/data`. To rebuild them from the official sources, run the scripts in `scripts/` (for example `python3 scripts/build_jax.py`). The original raw downloads (about 1.6 GB) are archived in [us-county-atlas-raw-data](https://github.com/Nooguri13/us-county-atlas-raw-data).
 
 ---
 
