@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import AreaSearch from './AreaSearch';
 import AskAtlas from './AskAtlas';
 import { LocateButton } from './Spotlight';
+import Palette from './Palette';
 import { toggleTheme, useDark } from '../lib/theme';
 
 const NAV = [
@@ -20,6 +21,7 @@ const NAV = [
   { to: '/case-study', label: 'How I built it', more: true },
   { to: '/disasters', label: 'Disaster explorer', more: true },
   { to: '/present', label: '▶ Presentation mode', more: true },
+  { to: '/moving', label: 'Moving calculator', more: true },
   { to: '/play', label: 'Higher or Lower game', more: true },
   { to: '/data', label: 'Download data', more: true },
   { to: '/gallery', label: 'Map gallery', more: true },
@@ -65,7 +67,7 @@ export default function Layout() {
               <div className="brand-tag">Every county. Every factor. One map.</div>
             </div>
           </Link>
-          <div className="masthead-search"><AreaSearch compact /><LocateButton /></div>
+          <div className="masthead-search"><AreaSearch compact /><LocateButton /><button className="locate-btn kbd-btn" title="Command palette (Ctrl+K)" onClick={() => window.dispatchEvent(new Event('open-palette'))}>Ctrl K</button></div>
           <button className="menu-btn" onClick={() => setOpen(!open)} aria-expanded={open}>Menu</button>
         </div>
         <nav className={`mainnav ${open ? 'open' : ''}`} aria-label="Primary">
@@ -88,6 +90,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <AskAtlas />
+      <Palette pages={NAV} />
       <footer className="footer">
         <div className="container footer-grid">
           <div>

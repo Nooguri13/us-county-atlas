@@ -551,3 +551,16 @@ html.dark .cs-node b { color: #8cc4ff; }
 .potd-best { color: #dbe6f3; font-size: .9rem; margin: 12px 0; } .potd-btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .btn.ghost-light { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
 @media (max-width: 760px) { .potd { grid-template-columns: 1fr; } .potd-stats { grid-template-columns: repeat(2, 1fr); } }
+
+.pal-bg { position: fixed; inset: 0; background: rgba(5,15,30,.55); backdrop-filter: blur(3px); z-index: 1000; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.pal { width: min(620px, 92vw); background: var(--surface); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.4); overflow: hidden; border: 1px solid var(--border); }
+.pal input { width: 100%; border: 0; border-bottom: 1px solid var(--border); padding: 18px 20px; font: 500 1.1rem 'Public Sans', sans-serif; background: transparent; color: var(--text); outline: none; }
+.pal ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow: auto; } .pal li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 8px; cursor: pointer; } .pal li.act { background: #1a4480; color: #fff; } .pal li small { opacity: .7; }
+.pal-foot { display: flex; gap: 16px; padding: 8px 16px; font-size: .75rem; color: var(--text-muted); border-top: 1px solid var(--border); }
+.kbd-btn { font-family: ui-monospace, monospace; font-size: .75rem; }
+.mv-form { display: grid; grid-template-columns: 200px 1fr 1fr; gap: 14px; } .mv-form input[type=number] { width: 100%; padding: 9px 10px; font-size: 1.05rem; }
+.mv-pop { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.mv-hero { text-align: center; background: radial-gradient(ellipse at 50% 0%, #1a4480, #0b1d36 75%); color: #fff; border-radius: 16px; padding: 24px; margin: 8px 0 18px; }
+.mv-hero div { display: flex; flex-direction: column; gap: 2px; } .mv-hero small { color: #c9d6e6; font-size: 1rem; } .mv-hero b { font: 900 3.2rem Merriweather, serif; color: #ffbe2e; }
+.mv-hero p { margin: 10px 0 0; font-weight: 700; } .mv-hero p.ok { color: #70e17b; } .mv-hero p.no { color: #ff9b94; }
+@media (max-width: 760px) { .mv-form { grid-template-columns: 1fr; } .kbd-btn { display: none; } }
