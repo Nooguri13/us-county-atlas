@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { HexMap, Hex3D, type HexData, type HexMetric } from '../components/JaxHex';
 import { geoArea, geoMercator, geoPath } from 'd3-geo';
 import { scaleQuantile } from 'd3-scale';
 import { interpolateYlGnBu } from 'd3-scale-chromatic';
@@ -97,6 +98,11 @@ export default function JaxProperty() {
   const [sel, setSel] = useState<string | null>(null);
   const [cat, setCat] = useState<string>('All');
   useEffect(() => { fetch('/data/jax.json').then((r) => r.json()).then(setJax); }, []);
+  const [hex, setHex] = useState<HexData | null>(null);
+  const [hm, setHm] = useState<HexMetric>('med');
+  const [h3, setH3] = useState(false);
+  const [hg, setHg] = useState<'all' | 'grp'>('grp');
+  useEffect(() => { fetch('/data/jax_hex.json').then((r) => r.json()).then(setHex); }, []);
   if (!jax) return <div className="container section">Loading Jacksonville property data…</div>;
   const cats = Object.entries(jax.uses.reduce((m, u) => { (m[u.cat] ||= { n: 0, total: 0, acres: 0 }); m[u.cat].n += u.n; m[u.cat].total += u.total || 0; m[u.cat].acres += u.acres; return m; }, {} as Record<string, { n: number; total: number; acres: number }>)).sort((a, b) => b[1].n - a[1].n);
   const total = cats.reduce((s, [, v]) => s + v.total, 0);
@@ -144,6 +150,10 @@ export default function JaxProperty() {
           </div>
         </Panel>
         <div style={{ height: 18 }} />
+        {hex && <Panel title={`Neighborhood hex map: ${hg === 'grp' ? grp : 'all Property Uses'}`} subtitle={`Duval split into ${hex.hexes.length.toLocaleString()} hexagons about 0.5 km across, each summarizing the parcels inside it (hexagons with fewer than 5 parcels are left out). ${hm === 'top' ? 'Color: the most common Property Use.' : hm === 'n' ? 'Color: number of parcels.' : hm === 'sale' ? 'Color: median single-family sale price, 2024–26 (hexagons with 5+ sales).' : 'Color: median just value (5+ parcels).'} Hover a hexagon for details${h3 ? '; drag to rotate, scroll to zoom' : ''}.`} actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Segmented value={hg} onChange={setHg} options={[{ value: 'grp', label: grp }, { value: 'all', label: 'All uses' }]} /><Segmented value={hm} onChange={setHm} options={[{ value: 'med', label: 'Just value' }, { value: 'n', label: 'Parcels' }, { value: 'sale', label: 'SF sale price' }, { value: 'top', label: 'Main use' }]} /><Segmented value={h3 ? '3d' : '2d'} onChange={(v) => setH3(v === '3d')} options={[{ value: '2d', label: '2D' }, { value: '3d', label: '3D' }]} /></div>}>
+          {h3 ? <Hex3D data={hex} grp={hg === 'grp' && hm !== 'top' ? grp : 'All'} metric={hm} cc={cc} /> : <HexMap data={hex} grp={hg === 'grp' && hm !== 'top' ? grp : 'All'} metric={hm} cc={cc} />}
+          {hm === 'top' && <div className="jx-chips" style={{ marginTop: 10 }}>{groupNames.map((g) => <span key={g} className="jx-sub" style={{ margin: 0 }}><span className="jx-dot" style={{ background: cc(g) }} />{g}</span>)}</div>}
+        </Panel>}
         <Panel title={`${grp} sale price history, ${price[0]?.[0] ?? ''}–${price[price.length - 1]?.[0] ?? ''}`} subtitle="Median price of each parcel's most recent sale of $10K or more, by year of that sale (older sales are only counted if the parcel hasn't sold since). Years with fewer than 10 sales are hidden. A sale covering several parcels shows the full price on each, which inflates medians for vacant land and commercial groups. Bars: number of those sales. Nominal dollars.">
           <Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 70, right: 70, top: 40, bottom: 50 }, dataZoom: [{ type: 'slider', height: 16, bottom: 6 }], xAxis: { type: 'category', data: price.map(([y]) => y) }, yAxis: [{ type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, { type: 'value', splitLine: { show: false } }], series: [{ name: 'Median sale price', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 3, color: cc(grp) }, itemStyle: { color: cc(grp) }, areaStyle: { opacity: 0.12, color: cc(grp) }, data: price.map(([, p]) => p.med) }, { name: 'Parcels sold', type: 'bar', yAxisIndex: 1, itemStyle: { color: 'rgba(250,180,40,.55)' }, data: price.map(([, p]) => p.n) }] } as any} height={360} />
         </Panel>
