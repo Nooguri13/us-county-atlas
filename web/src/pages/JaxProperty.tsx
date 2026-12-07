@@ -18,6 +18,10 @@ const PAO = (re: string) => `https://paopropertysearch.coj.net/Basic/Detail.aspx
 const usd = (v: number | null | undefined) => (v == null ? '—' : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v).toLocaleString()}`);
 const CAT_COLORS: Record<string, string> = { 'Single-family': '#1a4480', 'Condo & co-op': '#2e8540', 'Multi-family': '#0071bc', 'Mobile homes': '#9ecae1', 'Other residential': '#6baed6', 'Vacant residential': '#c9a227', Commercial: '#d83933', 'Vacant commercial': '#f2938c', Industrial: '#8c564b', 'Vacant industrial': '#c49c94', Agricultural: '#5aa02c', Institutional: '#7d4fb3', Government: '#e5a000', Miscellaneous: '#999999', Unclassified: '#cccccc' };
 const cc = (c: string) => CAT_COLORS[c] || '#888';
+interface ZRow { code: string; n: number; v: number; a: number }
+const ZFAM: [string, string, string][] = [['PUD', 'Planned Unit Development', '#7d4fb3'], ['RLD', 'Residential Low Density', '#1a4480'], ['RMD', 'Residential Medium Density', '#0071bc'], ['RHD', 'Residential High Density', '#00a6d2'], ['RR', 'Rural Residential', '#9ecae1'], ['CCBD', 'Central Business District', '#8b0a03'], ['CC', 'Commercial Community/General', '#d83933'], ['CR', 'Commercial Residential Office', '#f2938c'], ['CO', 'Commercial Office', '#e66f5c'], ['CN', 'Commercial Neighborhood', '#fdb8ae'], ['I', 'Industrial', '#8c564b'], ['AGR', 'Agriculture', '#5aa02c'], ['PBF', 'Public Buildings & Facilities', '#e5a000'], ['ROS', 'Recreation & Open Space', '#2e8540'], ['CSV', 'Conservation', '#4d8055'], ['None', 'No zoning recorded', '#bbbbbb']];
+const zfam = (code: string) => ZFAM.find(([p]) => code === p || (p !== 'I' && p !== 'CC' && code.startsWith(p)) || (p === 'CC' && code.startsWith('CC') && !code.startsWith('CCBD')) || (p === 'I' && /^I[A-Z]/.test(code))) || ['Other', 'Other districts', '#999999'];
+const LU: Record<string, [string, string]> = { LDR: ['Low Density Residential', '#1a4480'], MDR: ['Medium Density Residential', '#0071bc'], HDR: ['High Density Residential', '#00a6d2'], RR: ['Rural Residential', '#9ecae1'], AGR: ['Agriculture', '#5aa02c'], CGC: ['Community/General Commercial', '#d83933'], NC: ['Neighborhood Commercial', '#fdb8ae'], RC: ['Regional Commercial', '#8b0a03'], RPI: ['Residential-Professional-Institutional', '#f2938c'], MU: ['Multi-Use', '#7d4fb3'], CBD: ['Central Business District', '#5c1111'], BP: ['Business Park', '#c49c94'], LI: ['Light Industrial', '#8c564b'], HI: ['Heavy Industrial', '#5b3a2e'], PBF: ['Public Buildings & Facilities', '#e5a000'], ROS: ['Recreation & Open Space', '#2e8540'], CSV: ['Conservation', '#4d8055'], 'WD/WR': ['Water-Dependent/Water-Related', '#4f97a3'], WATER: ['Water', '#73b3e7'], None: ['No land use recorded', '#bbbbbb'] };
 
 function ZipMap({ jax, value, sel, onSel }: { jax: Jax; value: (z: Zip) => number | null; sel: string | null; onSel: (z: string) => void }) {
   const W = 620, H = 560;
@@ -108,6 +112,10 @@ export default function JaxProperty() {
   const [mon, setMon] = useState<Record<string, Record<string, [number, number | null]>> | null>(null);
   useEffect(() => { fetch('/data/jax_month.json').then((r) => r.json()).then(setMon); }, []);
   const [pg, setPg] = useState('Single-family');
+  const [zon, setZon] = useState<{ zoning: ZRow[]; landuse: ZRow[] } | null>(null);
+  useEffect(() => { fetch('/data/jax_zoning.json').then((r) => r.json()).then(setZon); }, []);
+  const [zk, setZk] = useState<'zoning' | 'landuse'>('zoning');
+  const [zm, setZm] = useState<'n' | 'v' | 'a'>('v');
   const [bud, setBud] = useState(350000);
   const [za, setZa] = useState('32207');
   const [zb, setZb] = useState('32256');
@@ -145,6 +153,26 @@ export default function JaxProperty() {
   const ZA = jax.zips.find((x) => x.zip === za), ZB = jax.zips.find((x) => x.zip === zb);
   const pctf = (v: number | null) => v == null ? '—' : v + '%';
   const VSROWS: [string, (x: any) => number | null, (v: number | null) => string][] = [['Parcels', (x) => x.n, (v) => v == null ? '—' : v.toLocaleString()], ['Median just value', (x) => x.med, usd], ['Average just value', (x) => x.avg, usd], ['Single-family median', (x) => x.sf_med, usd], ["Median sale '24–26", (x) => x.sale_med, usd], ["Sales '24–26", (x) => x.sale_n, (v) => v == null ? '—' : v.toLocaleString()], ['Homestead share', (x) => x.homestead, pctf], ['Average home lot (acres)', (x) => x.sf_lot, (v) => v == null ? '—' : v.toFixed(2)], ['Total just value', (x) => x.total, usd], ['Total acres', (x) => x.acres, (v) => v == null ? '—' : Math.round(v).toLocaleString()]];
+  const zrows = zon ? [...zon[zk]].sort((a, b) => b[zm] - a[zm]) : [];
+  const zfmt = (v: number) => zm === 'v' ? usd(v) : Math.round(v).toLocaleString();
+  const zfams: [string, number, string][] = zk === 'zoning' ? Object.values(zrows.reduce((m, r) => { const [, name, c] = zfam(r.code); (m[name] ||= [name, 0, c]); m[name][1] += r[zm]; return m; }, {} as Record<string, [string, number, string]>)).sort((a, b) => b[1] - a[1]) : zrows.map((r) => [LU[r.code]?.[0] || r.code, r[zm], LU[r.code]?.[1] || '#999']);
+  const tree = cats.map(([g, v]) => ({ name: g, value: Math.round(v.total), itemStyle: { color: cc(g) }, children: jax.uses.filter((u) => u.cat === g && (u.total || 0) > 0).map((u) => ({ name: `${u.code} ${u.desc}`, value: Math.round(u.total || 0), n: u.n })) }));
+  const sfG = jax.groups['Single-family'];
+  const topZip = [...jax.zips].filter((x) => x.sf_med).sort((a, b) => (b.sf_med || 0) - (a.sf_med || 0))[0];
+  const lowZip = [...jax.zips].filter((x) => x.sf_med && x.sf_n > 200).sort((a, b) => (a.sf_med || 0) - (b.sf_med || 0))[0];
+  const fl100 = ['Coastal high hazard (VE)', '1% annual chance (A/AE)'].reduce((a, k) => a + Object.values(jax.flood[k] || {}).reduce((b, x) => b + (x.total || 0), 0), 0);
+  const sfCat = cats.find(([c]) => c === 'Single-family')?.[1];
+  const pud = zon?.zoning.find((r) => r.code === 'PUD');
+  const zTot = zon ? zon.zoning.reduce((a, r) => a + r.v, 0) : 0;
+  const under300 = hex ? hex.hexes.reduce((a, h) => a + ((h.g['Single-family']?.[1] ?? Infinity) <= 300000 ? h.g['Single-family'][0] : 0), 0) : 0;
+  const findings: [string, string, string][] = [
+    [sfCat ? Math.round(100 * sfCat.n / jax.parcels) + '%' : '', 'of parcels are single-family homes', sfCat ? `They hold ${Math.round(100 * sfCat.total / total)}% of Duval's ${usd(total)} in just value; the median home is worth ${usd(sfG.med)}.` : ''],
+    [topZip ? (topZip.sf_med! / (sfG.med || 1)).toFixed(1) + '×' : '', `${topZip?.city} (${topZip?.zip}) vs the county`, topZip && lowZip ? `Its median home is ${usd(topZip.sf_med)}, against ${usd(sfG.med)} countywide and ${usd(lowZip.sf_med)} in ${lowZip.zip}, the lowest-priced ZIP with 200+ homes.` : ''],
+    [usd(fl100), 'sits in the 100-year floodplain', `That's ${(100 * fl100 / total).toFixed(1)}% of all property value, in FEMA zones VE and A/AE.`],
+    [pulse.kpis[2]?.[0] || '', 'single-family price change in a year', `The 3-month median sale price is ${pulse.kpis[1]?.[0]}, against a peak of ${pulse.kpis[3]?.[0]} since 2015.`],
+    [hex ? Math.round(100 * under300 / (sfG.n || 1)) + '%' : '…', 'of homes are in neighborhoods with a median under $300K', 'Based on the 0.5 km neighborhood hexagons; try other budgets in the budget finder.'],
+    [pud ? Math.round(100 * pud.n / jax.parcels) + '%' : '…', 'of parcels are zoned PUD', pud ? `Planned Unit Developments hold ${Math.round(100 * pud.v / (zTot || 1))}% of all just value, more than any other zoning district.` : ''],
+  ];
   const mvLabel = { gmed: `Median just value, ${gl}`, gsale: `Median sale price of ${gl} parcels sold 2024–2026`, gn: `Number of ${gl} parcels`, med: 'Median just value, all parcels', homestead: 'Homestead share of single-family homes (%)' }[mv];
   return (
     <>
@@ -160,8 +188,11 @@ export default function JaxProperty() {
           <div className="jx-hero-by">Built by Sai Rithwik Nooguri · Data: City of Jacksonville JaxGIS &amp; Duval County Property Appraiser</div>
         </div>
       </div>
-      <nav className="jx-nav" style={{ top: mh }}><div className="container">{[['lookup', 'Lookup'], ['uses', 'Property Use'], ['zipmap', 'ZIP map'], ['hex', 'Hex map'], ['history', 'Price history'], ['compare', 'Compare groups'], ['pulse', 'Market pulse'], ['budget', 'Budget finder'], ['flood', 'Flood risk'], ['leader', 'ZIP leaderboard'], ['zipvs', 'ZIP vs ZIP'], ['codes', 'All codes'], ['more', 'More charts']].map(([id, l]) => <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }}>{l}</a>)}</div></nav>
+      <nav className="jx-nav" style={{ top: mh }}><div className="container">{[['findings', 'Key findings'], ['lookup', 'Lookup'], ['uses', 'Property Use'], ['zipmap', 'ZIP map'], ['hex', 'Hex map'], ['history', 'Price history'], ['compare', 'Compare groups'], ['pulse', 'Market pulse'], ['budget', 'Budget finder'], ['flood', 'Flood risk'], ['leader', 'ZIP leaderboard'], ['zipvs', 'ZIP vs ZIP'], ['zoning', 'Zoning'], ['codes', 'All codes'], ['more', 'More charts']].map(([id, l]) => <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }}>{l}</a>)}</div></nav>
       <div className="container section">
+        <div id="findings" />
+        <div className="jx-find">{findings.map(([big, head, body], i) => <div key={i}><b>{big}</b><h4>{head}</h4><p>{body}</p></div>)}</div>
+        <div style={{ height: 18 }} />
         <div id="lookup" />
         <Lookup uses={jax.uses} />
         <div style={{ height: 18 }} />
@@ -253,6 +284,20 @@ export default function JaxProperty() {
             <div className="jx-vs">{VSROWS.map(([l, f, fm]) => { const a = f(ZA), b = f(ZB); const m = Math.max(a || 0, b || 0) || 1; return <div key={l} className="jx-vs-row"><div className="jx-vs-a"><span>{fm(a)}</span><em className="trk"><i style={{ width: (100 * (a || 0) / m) + '%' }} /></em></div><div className="jx-vs-l">{l}</div><div className="jx-vs-b"><em className="trk"><i style={{ width: (100 * (b || 0) / m) + '%' }} /></em><span>{fm(b)}</span></div></div>; })}</div>
             <Chart option={{ tooltip: { trigger: 'item', valueFormatter: (v: number) => v.toLocaleString() + ' parcels' }, title: [{ text: `${ZA.zip} ${ZA.city}`, left: '25%', top: 0, textAlign: 'center', textStyle: { fontSize: 13, color: '#d83933' } }, { text: `${ZB.zip} ${ZB.city}`, left: '75%', top: 0, textAlign: 'center', textStyle: { fontSize: 13, color: '#1a4480' } }], series: [ZA, ZB].map((zz, i) => ({ type: 'pie', radius: ['30%', '55%'], center: [i ? '75%' : '25%', '50%'], label: { show: false }, data: Object.entries(zz.mix).map(([name, v]) => ({ name, value: v.n, itemStyle: { color: cc(name) } })) })) } as any} height={340} />
           </div>}
+        </Panel>
+        <div style={{ height: 18 }} />
+        {zon && <><div id="zoning" />
+        <Panel title={zk === 'zoning' ? `Zoning districts (${zon.zoning.length})` : `Future land use categories (${zon.landuse.length})`} subtitle={zk === 'zoning' ? 'Every parcel by its zoning district from the City of Jacksonville zoning code, grouped into district families.' : "Every parcel by its 2045 Comprehensive Plan future land use category, which sets what each area is planned to become."} actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Segmented value={zk} onChange={setZk} options={[{ value: 'zoning', label: 'Zoning' }, { value: 'landuse', label: 'Future land use' }]} /><Segmented value={zm} onChange={setZm} options={[{ value: 'v', label: 'Just value' }, { value: 'n', label: 'Parcels' }, { value: 'a', label: 'Acres' }]} /></div>}>
+          <div className="grid g2">
+            <Chart option={{ tooltip: { trigger: 'item', valueFormatter: zfmt }, series: [{ type: 'pie', radius: ['36%', '64%'], minShowLabelAngle: 5, label: { fontSize: 11 }, data: zfams.map(([name, v, c]) => ({ name, value: v, itemStyle: { color: c } })) }] } as any} height={380} />
+            <Chart option={{ tooltip: { trigger: 'axis', valueFormatter: zfmt }, grid: { left: 90, right: 30, top: 10, bottom: 30 }, xAxis: { type: 'value', axisLabel: { formatter: zfmt } }, yAxis: { type: 'category', inverse: true, data: zrows.slice(0, 15).map((r) => r.code) }, series: [{ type: 'bar', data: zrows.slice(0, 15).map((r) => ({ value: r[zm], itemStyle: { color: zk === 'zoning' ? zfam(r.code)[2] : (LU[r.code]?.[1] || '#999') } })) }] } as any} height={380} />
+          </div>
+          <div className="table-wrap" style={{ maxHeight: 360, overflow: 'auto', marginTop: 10 }}><table className="data-table jx-lb"><thead><tr><th>Code</th><th>{zk === 'zoning' ? 'District family' : 'Category'}</th><th className="num">Parcels</th><th className="num">Just value</th><th className="num">Acres</th><th className="num">Value per acre</th><th className="num">Average value</th></tr></thead>
+            <tbody>{zrows.map((r) => <tr key={r.code}><td><b>{r.code}</b></td><td><span className="jx-dot" style={{ background: zk === 'zoning' ? zfam(r.code)[2] : (LU[r.code]?.[1] || '#999') }} />{zk === 'zoning' ? zfam(r.code)[1] : (LU[r.code]?.[0] || r.code)}</td><td className="num">{r.n.toLocaleString()}</td><td className="num">{usd(r.v)}</td><td className="num">{r.a.toLocaleString()}</td><td className="num">{r.a ? usd(r.v / r.a) : '—'}</td><td className="num">{usd(r.v / r.n)}</td></tr>)}</tbody></table></div>
+        </Panel>
+        <div style={{ height: 18 }} /></>}
+        <Panel title="Every Property Use code, sized by just value" subtitle="Treemap of all 141 codes inside their 14 groups. Click a group to zoom in; click the bar at the top to zoom out.">
+          <Chart option={{ tooltip: { formatter: (p: any) => `<b>${p.name}</b><br/>${usd(p.value)}${p.data?.n ? '<br/>' + p.data.n.toLocaleString() + ' parcels' : ''}` }, series: [{ type: 'treemap', roam: false, width: '100%', height: '88%', top: 30, leafDepth: 2, breadcrumb: { bottom: 0 }, label: { fontSize: 11 }, upperLabel: { show: true, height: 22, color: '#fff', fontWeight: 600 }, levels: [{ itemStyle: { borderColor: '#fff', borderWidth: 3, gapWidth: 3 } }, { itemStyle: { borderColor: 'rgba(255,255,255,.6)', borderWidth: 1, gapWidth: 1 } }], data: tree }] } as any} height={560} />
         </Panel>
         <div style={{ height: 18 }} />
         <div id="codes" />
