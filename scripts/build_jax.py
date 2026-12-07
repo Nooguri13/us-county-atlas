@@ -66,11 +66,25 @@ jobs = {
   'evac': lambda: stats('1=1', [S('count', 'OBJECTID', 'n')], 'EVAC_TYPE'),
   'zipgeo': lambda: get(BASE + '/zipcode/MapServer/0/query', {'where': '1=1', 'outFields': 'ZIPCODE,USPS_CITY', 'outSR': 4326, 'maxAllowableOffset': 0.0008, 'geometryPrecision': 4, 'f': 'geojson'}),
 }
-with ThreadPoolExecutor(5) as ex:
+def rng(a, b): return f"(PUSE >= '{a}' AND PUSE < '{b}')"
+GROUPS = {'Single-family': rng('0100', '0200'), 'Multi-family': rng('0300', '0400') + ' OR ' + rng('0800', '0900'), 'Condo & co-op': rng('0400', '0600'),
+          'Mobile homes': rng('0200', '0300'), 'Other residential': rng('0600', '0800') + ' OR ' + rng('0900', '1000'), 'Vacant residential': rng('0000', '0100'),
+          'Commercial': rng('1100', '4000'), 'Vacant commercial': rng('1000', '1100'), 'Industrial': rng('4100', '5000'), 'Vacant industrial': rng('4000', '4100'),
+          'Agricultural': rng('5000', '7000'), 'Institutional': rng('7000', '8000'), 'Government': rng('8000', '9000'), 'Miscellaneous': "(PUSE >= '9000')"}
+SALE = 'SALESLYY >= 1950 AND CAMA_VAL >= 10000'
+CM = [S('count', 'OBJECTID', 'n'), MED(JV, 'med')]
+CS = [S('count', 'OBJECTID', 'n'), MED('CAMA_VAL', 'med')]
+for g, w in GROUPS.items():
+    jobs['g|' + g + '|all'] = (lambda w=w: stats(f'({w})', CM + [S('avg', JV, 'v'), S('avg', 'ACRES', 'a')], ''))
+    jobs['g|' + g + '|zip'] = (lambda w=w: stats(f'ZIPCODE > 0 AND ({w})', CM, 'ZIPCODE'))
+    jobs['g|' + g + '|zipsale'] = (lambda w=w: stats(f'ZIPCODE > 0 AND ({w}) AND SALESLYY >= 2024 AND CAMA_VAL >= 10000', CS, 'ZIPCODE'))
+    jobs['g|' + g + '|price'] = (lambda w=w: stats(f'({w}) AND {SALE}', CS, 'SALESLYY'))
+    jobs['g|' + g + '|recent'] = (lambda w=w: stats(f'({w}) AND SALESLYY >= 2024 AND CAMA_VAL >= 10000', CS, ''))
+with ThreadPoolExecutor(6) as ex:
     fut = {k: ex.submit(f) for k, f in jobs.items()}
     R = {}
     for k, f in fut.items():
-        try: R[k] = f.result(); print(k, 'ok', len(R[k]) if isinstance(R[k], list) else len(R[k].get('features', [])))
+        try: R[k] = f.result(); None if k.startswith('g|') else print(k, 'ok', len(R[k]) if isinstance(R[k], list) else len(R[k].get('features', [])))
         except Exception as e: print(k, 'FAILED', str(e)[:200]); R[k] = []
 json.dump(R, open(os.path.join(os.path.dirname(__file__), '..', 'raw', 'jax', 'raw.json'), 'w'))
 
@@ -121,5 +135,13 @@ out = {'source': 'City of Jacksonville JaxGIS parcel layer (Duval County Propert
        'price': {str(x['SALESLYY']): {'n': x['n'], 'med': r(x['med'])} for x in sorted(R['price'], key=lambda x: x['SALESLYY']) if x['SALESLYY'] <= 2026},
        'evac': {(x['EVAC_TYPE'] or 'None').strip() or 'None': x['n'] for x in R['evac']},
        'geo': {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {'zip': str(f['properties']['ZIPCODE'])}, 'geometry': f['geometry']} for f in geo.get('features', [])]}}
+groups = {}
+for g in GROUPS:
+    a = (R['g|' + g + '|all'] or [{}])[0]; rc = (R['g|' + g + '|recent'] or [{}])[0]
+    zs2 = {x['ZIPCODE']: x for x in R['g|' + g + '|zipsale']}
+    groups[g] = {'n': a.get('n', 0), 'med': r(a.get('med')), 'avg': r(a.get('v')), 'acres': r(a.get('a'), 3), 'sale_med': r(rc.get('med')), 'sale_n': rc.get('n', 0),
+                 'zip': {str(x['ZIPCODE']): {'n': x['n'], 'med': r(x['med']), 'sale_med': r(zs2.get(x['ZIPCODE'], {}).get('med')), 'sale_n': zs2.get(x['ZIPCODE'], {}).get('n', 0)} for x in R['g|' + g + '|zip']},
+                 'price': {str(x['SALESLYY']): {'n': x['n'], 'med': r(x['med'])} for x in sorted(R['g|' + g + '|price'], key=lambda x: x['SALESLYY']) if x['SALESLYY'] <= 2026}}
+out['groups'] = groups
 json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 print('parcels', out['parcels'], 'uses', len(uses), 'zips', len(zips), 'geo', len(out['geo']['features']), 'bytes', os.path.getsize(OUT))

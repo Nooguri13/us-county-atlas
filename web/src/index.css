@@ -574,3 +574,10 @@ html.dark .cs-node b { color: #8cc4ff; }
 .jx-row { cursor: pointer; } .jx-row:hover td { background: rgba(26,68,128,.06); }
 .jx-detail { background: var(--surface-alt, #f1f4f8); padding: 14px !important; }
 .jx-dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; } .jx-dgrid div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; } .jx-dgrid span { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; } .jx-dgrid b { font-size: .95rem; }
+.jx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.jx-chips button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.jx-chips button small { color: var(--text-muted); }
+.jx-chips button.on { background: #0b1d36; color: #fff; border-color: #0b1d36; } .jx-chips button.on small { color: #ffd166; }
+.jx-gs { grid-template-columns: repeat(6, 1fr); } @media (max-width: 900px) { .jx-gs { grid-template-columns: repeat(2, 1fr); } }
+.jx-sub { display: flex; align-items: center; gap: 6px; margin: 12px 0 6px; font-size: .9rem; }
+.jx-gs div { background: linear-gradient(135deg,#0b1d36,#1a4480); } .jx-gs b { color: #ffbe2e; } .jx-gs span { color: #dbe6f3; }
