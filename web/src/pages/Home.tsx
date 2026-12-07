@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import MiniMap from '../components/MiniMap';
 import CountUp from '../components/CountUp';
 import AuthorCard from '../components/AuthorCard';
+import FactTicker from '../components/FactTicker';
 import { lazy, Suspense } from 'react';
 import { Segmented } from '../components/Panel';
 const Map3D = lazy(() => import('../components/Map3D'));
@@ -79,6 +80,7 @@ export default function Home() {
           </Link>
         </div>
       </section>
+      <FactTicker />
 
       <section className="section">
         <div className="container">

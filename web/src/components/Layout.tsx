@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import AreaSearch from './AreaSearch';
+import AskAtlas from './AskAtlas';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -78,6 +79,7 @@ export default function Layout() {
       <main id="main">
         <Outlet />
       </main>
+      <AskAtlas />
       <footer className="footer">
         <div className="container footer-grid">
           <div>

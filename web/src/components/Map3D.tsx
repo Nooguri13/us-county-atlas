@@ -14,9 +14,9 @@ import * as chroma from 'd3-scale-chromatic';
 
 const W = 975, H = 610;
 
-export interface Map3DProps { metric: string; height?: number; autoRotate?: boolean; exaggeration?: number; heightMode?: 'rank' | 'value'; dark?: boolean; places?: Places | null; cityMetric?: string | null }
+export interface Map3DProps { metric: string; height?: number; autoRotate?: boolean; exaggeration?: number; heightMode?: 'rank' | 'value'; dark?: boolean; places?: Places | null; cityMetric?: string | null; focus?: string | null }
 
-export default function Map3D({ metric, height = 560, autoRotate = false, exaggeration = 1, heightMode = 'rank', dark = true, places = null, cityMetric = null }: Map3DProps) {
+export default function Map3D({ metric, height = 560, autoRotate = false, exaggeration = 1, heightMode = 'rank', dark = true, places = null, cityMetric = null, focus }: Map3DProps) {
   const { atlas, topo } = useAtlas();
   const nav = useNavigate();
   const wrap = useRef<HTMLDivElement>(null);
@@ -110,7 +110,13 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
         meshes.forEach((m, j) => (m.scale.z = a.from[j] + (a.to[j] - a.from[j]) * e));
         if (k >= 1) st.current.anim = null;
       }
-      controls.autoRotate = !!st.current.autoRotate; controls.autoRotateSpeed = 0.8;
+      const f = st.current.fly;
+      if (f) {
+        const k = Math.min(1, (performance.now() - f.t) / 2400), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        camera.position.lerpVectors(f.p0, f.p1, e); controls.target.lerpVectors(f.q0, f.q1, e);
+        if (k >= 1) st.current.fly = null;
+      }
+      controls.autoRotate = !!st.current.autoRotate && !st.current.fly; controls.autoRotateSpeed = 0.8;
       controls.update(); renderer.render(scene, camera); raf = requestAnimationFrame(loop);
     };
     loop();
@@ -123,6 +129,22 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
   }, [geo]);
 
   useEffect(() => { st.current.autoRotate = autoRotate; }, [autoRotate]);
+  useEffect(() => {
+    const { camera, controls, meshes } = st.current;
+    if (!camera || focus === undefined) return;
+    let q1 = new THREE.Vector3(0, -20, 0), p1 = new THREE.Vector3(0, -980, 760);
+    if (focus) {
+      const idx = atlas.index[focus];
+      const mm = (meshes as THREE.Mesh[]).find((x) => x.userData.i === idx);
+      if (mm) {
+        mm.geometry.computeBoundingBox();
+        const c = new THREE.Vector3(); mm.geometry.boundingBox!.getCenter(c);
+        q1 = new THREE.Vector3(c.x, c.y, 0);
+        p1 = new THREE.Vector3(c.x + 60, c.y - 300, 260);
+      }
+    }
+    st.current.fly = { t: performance.now(), p0: camera.position.clone(), p1, q0: controls.target.clone(), q1 };
+  }, [focus, geo, atlas]);
   useEffect(() => { st.current.onPick = (i: number) => nav(`/county/${atlas.counties.fips[i]}`); st.current.onPickCity = (i: number) => places && nav(`/city/${places.geoid[i]}`); }, [nav, atlas, places]);
   useEffect(() => {
     const { base, borders, renderer } = st.current;

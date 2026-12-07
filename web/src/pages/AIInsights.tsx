@@ -13,7 +13,7 @@ import { PALETTE } from '../lib/colors';
 const SYN: Record<string, string> = { crash: 'crash_deaths', accident: 'crash_deaths', traffic: 'crash_deaths', car: 'crash_deaths', fire: 'wildfire_risk', wildfire: 'wildfire_risk', pollution: 'pm25', air: 'pm25', smog: 'pm25', people: 'population', populous: 'population', populated: 'population', crowded: 'density', dense: 'density', rich: 'income', richest: 'income', wealthy: 'income', poorest: 'income', salary: 'avg_pay', pay: 'avg_pay', wage: 'avg_pay', wages: 'avg_pay', jobs: 'employment', job: 'employment', growth: 'job_growth', jobless: 'unemployment', unemployed: 'unemployment', poverty: 'child_poverty', poor: 'child_poverty', murder: 'homicides', crime: 'homicides', drug: 'overdose', overdoses: 'overdose', healthy: 'life_expectancy', longevity: 'life_expectancy', obese: 'obesity', smokers: 'smoking', insurance: 'uninsured', internet: 'broadband', education: 'hs_completion', educated: 'hs_completion', housing: 'housing_problems', hazard: 'hazard_risk', disaster: 'hazard_risk', hurricane: 'hrcn_risk', tornado: 'trnd_risk', flood: 'ifld_risk', earthquake: 'erqk_risk', heat: 'hwav_risk', guns: 'firearm_fatalities', gun: 'firearm_fatalities', suicide: 'suicides', water: 'water_violations', old: 'pct_65plus', elderly: 'pct_65plus', rural: 'pct_rural', diabetes: 'diabetes', drinking: 'excessive_drinking' };
 const LOW = ['lowest', 'least', 'fewest', 'bottom', 'smallest', 'safest', 'cleanest', 'poorest', 'worst-paid', 'cheapest', 'low'];
 
-function parse(a: Atlas, q: string) {
+export function parse(a: Atlas, q: string) {
   const s = q.toLowerCase();
   const n = Math.min(50, Number(s.match(/\b(\d{1,2})\b/)?.[1] ?? 10));
   let metric: string | null = null, best = 0;
