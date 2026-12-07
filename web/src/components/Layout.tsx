@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import AreaSearch from './AreaSearch';
 import AskAtlas from './AskAtlas';
+import { LocateButton } from './Spotlight';
 import { toggleTheme, useDark } from '../lib/theme';
 
 const NAV = [
@@ -64,7 +65,7 @@ export default function Layout() {
               <div className="brand-tag">Every county. Every factor. One map.</div>
             </div>
           </Link>
-          <div className="masthead-search"><AreaSearch compact /></div>
+          <div className="masthead-search"><AreaSearch compact /><LocateButton /></div>
           <button className="menu-btn" onClick={() => setOpen(!open)} aria-expanded={open}>Menu</button>
         </div>
         <nav className={`mainnav ${open ? 'open' : ''}`} aria-label="Primary">

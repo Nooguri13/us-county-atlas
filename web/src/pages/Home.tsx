@@ -3,6 +3,7 @@ import MiniMap from '../components/MiniMap';
 import CountUp from '../components/CountUp';
 import AuthorCard from '../components/AuthorCard';
 import FactTicker from '../components/FactTicker';
+import { PlaceOfDay } from '../components/Spotlight';
 import { lazy, Suspense } from 'react';
 import { Segmented } from '../components/Panel';
 const Map3D = lazy(() => import('../components/Map3D'));
@@ -82,6 +83,7 @@ export default function Home() {
         </div>
       </section>
       <FactTicker />
+      <PlaceOfDay />
 
       <section className="section">
         <div className="container">
