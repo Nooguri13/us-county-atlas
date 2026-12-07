@@ -6,7 +6,7 @@ export interface Places { metrics: PlaceMetric[]; metricByKey: Record<string, Pl
 
 let promise: Promise<Places> | null = null;
 export function loadPlaces(): Promise<Places> {
-  if (!promise) promise = fetch('/data/places.json').then((r) => r.json()).then((raw) => {
+  if (!promise) promise = fetch(`${import.meta.env.BASE_URL}data/places.json`).then((r) => r.json()).then((raw) => {
     const index: Record<string, number> = {};
     raw.geoid.forEach((g: string, i: number) => (index[g] = i));
     const metricByKey: Record<string, PlaceMetric> = {};

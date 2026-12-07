@@ -20,6 +20,18 @@ US County Atlas brings together official federal data on all 3,144 counties and 
 - **Jacksonville property explorer:** all 409,154 Duval County parcels, summarized by all 141 Property Use codes, ZIP code, neighborhood hexagon, zoning, flood zone and sale month. It also has a live lookup on the City's official parcel service, a budget finder and ZIP-vs-ZIP comparisons. Owner names are never stored or shown.
 - **Also included:** presentation mode, downloadable infographic cards, a "Higher or Lower" game, a moving calculator, a Ctrl+K command palette, dark mode, favorites and an open-data download center.
 
+## Deploy
+
+The repo includes ready-made configs for three hosts. Each one builds `web/` and serves the result as a single-page app, so deep links such as `/jacksonville` work.
+
+| Host | How |
+|---|---|
+| **Vercel** | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/Nooguri13/us-county-atlas). Settings come from `vercel.json`; leave the Root Directory as the repo root. |
+| **Netlify** | [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Nooguri13/us-county-atlas). Settings come from `netlify.toml`. |
+| **GitHub Pages** | In the repo, open Settings → Pages and set Source to **GitHub Actions**. Every push to `master` then publishes to `https://nooguri13.github.io/us-county-atlas/` (workflow: `.github/workflows/deploy-pages.yml`). |
+
+Use Node 22 or newer (see `.nvmrc`). To build for a sub-path yourself, set `BASE_PATH`, for example `BASE_PATH=/us-county-atlas/ npm run build`.
+
 ## Data sources
 
 US Census Bureau (ACS, population estimates), BEA, BLS LAUS, CDC PLACES, FEMA National Risk Index, NHTSA FARS, EPA, and the City of Jacksonville JaxGIS and Duval County Property Appraiser.

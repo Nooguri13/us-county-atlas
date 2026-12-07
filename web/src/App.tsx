@@ -39,7 +39,7 @@ export default function App() {
   const [ctx, setCtx] = useState<AtlasCtx | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    Promise.all([fetch('/data/atlas.json').then((r) => r.json()), fetch('/data/us.topo.json').then((r) => r.json())])
+    Promise.all([fetch(`${import.meta.env.BASE_URL}data/atlas.json`).then((r) => r.json()), fetch(`${import.meta.env.BASE_URL}data/us.topo.json`).then((r) => r.json())])
       .then(([raw, topo]: [RawAtlas, Topology]) => setCtx({ atlas: prepare(raw), topo }))
       .catch((e) => setErr(String(e)));
   }, []);
@@ -54,7 +54,7 @@ export default function App() {
     );
   return (
     <AtlasContext.Provider value={ctx}>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />

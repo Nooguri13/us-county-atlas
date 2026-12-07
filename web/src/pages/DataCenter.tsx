@@ -17,9 +17,9 @@ export default function DataCenter() {
   const cities = () => places && dl('us-county-atlas-cities.csv', csv(['geoid', 'name', 'state', 'county_fips', 'lat', 'lon', ...places.metrics.map((m) => m.key)], places.geoid.map((g, i) => [g, places.name[i], atlas.states[g.slice(0, 2)]?.abbr, places.county[i], places.lat[i], places.lon[i], ...places.metrics.map((m) => places.values[m.key][i])])));
   const dict = () => dl('us-county-atlas-dictionary.csv', csv(['level', 'key', 'label', 'category', 'unit', 'higher_is_better', 'source', 'description'], [...atlas.metrics.map((m) => ['county/state', m.key, m.label, m.category, m.unit, m.higherIsBetter, m.source, m.description]), ...(places?.metrics || []).map((m) => ['city', m.key, m.label, m.category, '', m.higherIsBetter, m.source, ''])]));
   const items = [
-    { t: 'Counties', d: `${atlas.n.toLocaleString()} rows × ${keys.length} indicators`, f: counties, j: '/data/atlas.json' },
-    { t: 'States', d: `51 rows × ${keys.length} indicators`, f: states, j: '/data/atlas.json' },
-    { t: 'Cities & towns', d: `${places?.n.toLocaleString() || '10,216'} rows × ${places?.metrics.length || 32} indicators`, f: cities, j: '/data/places.json' },
+    { t: 'Counties', d: `${atlas.n.toLocaleString()} rows × ${keys.length} indicators`, f: counties, j: `${import.meta.env.BASE_URL}data/atlas.json` },
+    { t: 'States', d: `51 rows × ${keys.length} indicators`, f: states, j: `${import.meta.env.BASE_URL}data/atlas.json` },
+    { t: 'Cities & towns', d: `${places?.n.toLocaleString() || '10,216'} rows × ${places?.metrics.length || 32} indicators`, f: cities, j: `${import.meta.env.BASE_URL}data/places.json` },
     { t: 'Data dictionary', d: 'Every indicator: definition, unit, direction, source', f: dict, j: null },
   ];
   return (
@@ -31,7 +31,7 @@ export default function DataCenter() {
         </div>
         <div style={{ height: 18 }} />
         <Panel title="Long-run time series (JSON)" subtitle="Every county, state and the US, every year">
-          <div className="dl-grid">{(ts || []).map((m) => <div key={m.key} className="dl-card"><b>{m.label}</b><small>{m.start}–{m.end} · {m.counties.toLocaleString()} counties · {m.source}</small><div><a className="btn ghost" href={`/data/ts/${m.key}.json`} download>⤓ JSON</a></div></div>)}</div>
+          <div className="dl-grid">{(ts || []).map((m) => <div key={m.key} className="dl-card"><b>{m.label}</b><small>{m.start}–{m.end} · {m.counties.toLocaleString()} counties · {m.source}</small><div><a className="btn ghost" href={`${import.meta.env.BASE_URL}data/ts/${m.key}.json`} download>⤓ JSON</a></div></div>)}</div>
         </Panel>
         <div style={{ height: 18 }} />
         <Panel title={`Data dictionary: ${atlas.metrics.length + (places?.metrics.length || 0)} indicators`}>

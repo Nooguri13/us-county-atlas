@@ -18,7 +18,7 @@ const load = <T,>(path: string): Promise<T> => {
 
 export function useSeriesIndex() {
   const [idx, setIdx] = useState<SeriesMeta[] | null>(null);
-  useEffect(() => { load<SeriesMeta[]>('/data/ts/index.json').then(setIdx).catch(() => setIdx([])); }, []);
+  useEffect(() => { load<SeriesMeta[]>(`${import.meta.env.BASE_URL}data/ts/index.json`).then(setIdx).catch(() => setIdx([])); }, []);
   return idx;
 }
 
@@ -27,7 +27,7 @@ export function useSeries(key: string | null | undefined) {
   useEffect(() => {
     if (!key) return setS(null);
     let live = true;
-    load<Series>(`/data/ts/${key}.json`).then((d) => live && setS(d)).catch(() => live && setS(null));
+    load<Series>(`${import.meta.env.BASE_URL}data/ts/${key}.json`).then((d) => live && setS(d)).catch(() => live && setS(null));
     return () => { live = false; };
   }, [key]);
   return s && s.key === key ? s : null;
