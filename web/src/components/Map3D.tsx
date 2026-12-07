@@ -140,7 +140,7 @@ export default function Map3D({ metric, height = 560, autoRotate = false, exagge
         mm.geometry.computeBoundingBox();
         const c = new THREE.Vector3(); mm.geometry.boundingBox!.getCenter(c);
         q1 = new THREE.Vector3(c.x, c.y, 0);
-        p1 = new THREE.Vector3(c.x + 60, c.y - 300, 260);
+        p1 = new THREE.Vector3(c.x + 80, c.y - 460, 400);
       }
     }
     st.current.fly = { t: performance.now(), p0: camera.position.clone(), p1, q0: controls.target.clone(), q1 };
