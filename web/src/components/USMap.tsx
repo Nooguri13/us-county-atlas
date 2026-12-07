@@ -19,6 +19,8 @@ export interface MapProps {
   scheme?: string;
   height?: number | string;
   highlight?: string[];
+  /** Per-county-index flag; counties with false are greyed out. */
+  mask?: boolean[];
   /** Overrides metric coloring with a categorical color per county index. */
   categorical?: { colors: (string | null)[]; legend: { label: string; color: string }[]; label: (i: number) => string };
   onSelect?: (id: string) => void;
@@ -38,7 +40,7 @@ const Paths = memo(function Paths({ shapes, fills, stroke, strokeWidth }: { shap
   );
 });
 
-export default function USMap({ metric, mode = 'county', state = null, scheme = 'auto', height, highlight, categorical, onSelect, showLegend = true, title }: MapProps) {
+export default function USMap({ metric, mode = 'county', state = null, scheme = 'auto', height, highlight, mask, categorical, onSelect, showLegend = true, title }: MapProps) {
   const { atlas, topo } = useAtlas();
   const nav = useNavigate();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -84,8 +86,8 @@ export default function USMap({ metric, mode = 'county', state = null, scheme = 
 
   const fills = useMemo(() => {
     if (categorical && effMode === 'county') return shapes.map((s) => (atlas.index[s.id] === undefined ? NO_DATA : categorical.colors[atlas.index[s.id]] ?? NO_DATA));
-    return shapes.map((s) => scale.color(valueOf(s.id)));
-  }, [shapes, scale, valueOf, categorical, effMode, atlas]);
+    return shapes.map((s) => (mask && effMode === 'county' && !mask[atlas.index[s.id]] ? '#f3f4f6' : scale.color(valueOf(s.id))));
+  }, [shapes, scale, valueOf, categorical, effMode, atlas, mask]);
 
   const hl = useMemo(() => {
     if (!highlight?.length) return [];

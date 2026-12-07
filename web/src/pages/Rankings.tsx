@@ -8,6 +8,8 @@ import Chart from '../components/Chart';
 import { rankedOption, topCounties } from '../lib/charts';
 import { compositeScores, goodPct } from '../lib/derived';
 import { schemeFor } from '../lib/colors';
+import FilterBar from '../components/FilterBar';
+import { applyFilters, useFilters } from '../lib/filters';
 
 export default function Rankings() {
   const { atlas } = useAtlas();
@@ -15,7 +17,9 @@ export default function Rankings() {
   const [dir, setDir] = useState<'desc' | 'asc'>('desc');
   const [cat, setCat] = useState('All');
   const [minPop, setMinPop] = useState(0);
-  const idx = useMemo(() => scopeIdx(atlas, st).filter((i) => (atlas.counties.values.population[i] ?? 0) >= minPop), [atlas, st, minPop]);
+  const [flt, setFlt] = useFilters();
+  const base = useMemo(() => scopeIdx(atlas, st).filter((i) => (atlas.counties.values.population[i] ?? 0) >= minPop), [atlas, st, minPop]);
+  const idx = useMemo(() => applyFilters(atlas, flt, base), [atlas, flt, base]);
   const metrics = atlas.featured.filter((m) => cat === 'All' || m.category === cat);
   const comp = useMemo(() => compositeScores(atlas), [atlas]);
   const compRank = useMemo(() => {
@@ -56,6 +60,7 @@ export default function Rankings() {
               </select>
             </label>
           </div>
+          <FilterBar f={flt} onChange={setFlt} matched={idx.length} total={base.length} />
         </Panel>
 
         <div className="grid g2" style={{ marginTop: 18 }}>

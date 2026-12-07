@@ -10,6 +10,8 @@ import Panel, { Kpi, PageHeader, Segmented } from '../components/Panel';
 import { FactorChips, MetricSelect, SchemeSelect, StateSelect } from '../components/Pickers';
 import { boxByRegion, histOption, rankedOption, regionPie, scatterOption, stateBarOption, tierPie, topCounties, type ListChart } from '../lib/charts';
 import { schemeFor } from '../lib/colors';
+import FilterBar from '../components/FilterBar';
+import { applyFilters, activeCount, maskOf, useFilters } from '../lib/filters';
 
 export default function Explore() {
   const { atlas } = useAtlas();
@@ -28,7 +30,12 @@ export default function Explore() {
   const set = (k: string, v: string | null) => { const p = new URLSearchParams(sp); if (v === null || v === '') p.delete(k); else p.set(k, v); setSp(p, { replace: true }); };
   const setMetric = (k: string) => nav(`/explore/${k}?${sp.toString()}`);
 
-  const idx = useMemo(() => scopeIdx(atlas, st), [atlas, st]);
+  const [flt, setFlt] = useFilters();
+  const base = useMemo(() => scopeIdx(atlas, st), [atlas, st]);
+  const idx = useMemo(() => applyFilters(atlas, flt, base), [atlas, flt, base]);
+  const filtered = activeCount(flt) > 0;
+  const mask = useMemo(() => (filtered ? maskOf(atlas, idx) : undefined), [filtered, atlas, idx]);
+  const scopeLabel = scopeName(atlas, st) + (filtered ? ' · filtered' : '');
   const values = useMemo(() => idx.map((i) => atlas.counties.values[metric][i]), [idx, atlas, metric]);
   const s = useMemo(() => summary(values), [values]);
   const top = useMemo(() => topCounties(atlas, metric, idx, n, 'desc'), [atlas, metric, idx, n]);
@@ -61,6 +68,7 @@ export default function Explore() {
               <input type="range" min={5} max={30} value={n} onChange={(e) => set('n', e.target.value)} />
             </label>
           </div>
+          <FilterBar f={flt} onChange={setFlt} matched={idx.length} total={base.length} />
         </Panel>
 
         <div className="kpis" style={{ margin: '18px 0' }}>
@@ -72,8 +80,8 @@ export default function Explore() {
         </div>
 
         <div className="grid g-map">
-          <Panel title={`${m.label} by ${st || mode === 'county' ? 'county' : 'state'}`} subtitle={`${scopeName(atlas, st)} · 7 quantile classes`}>
-            <USMap metric={metric} mode={mode} state={st} scheme={scheme} onSelect={(id) => (id.length === 2 && !st ? set('st', id) : nav(`/county/${id}`))} />
+          <Panel title={`${m.label} by ${st || mode === 'county' ? 'county' : 'state'}`} subtitle={`${scopeLabel} · 7 quantile classes${filtered ? ' · grey = filtered out' : ''}`}>
+            <USMap metric={metric} mode={filtered ? 'county' : mode} state={st} scheme={scheme} mask={mask} onSelect={(id) => (id.length === 2 && !st ? set('st', id) : nav(`/county/${id}`))} />
             <p className="note">Tip: click a state in state view to drill into its counties.{st && <> <button className="btn ghost" style={{ padding: '2px 8px', marginLeft: 6 }} onClick={() => set('st', null)}>Back to United States</button></>}</p>
           </Panel>
           <div className="grid" style={{ alignContent: 'start' }}>
@@ -83,10 +91,10 @@ export default function Explore() {
         </div>
 
         <div className="grid g2" style={{ marginTop: 18 }}>
-          <Panel title={`Highest ${n} counties`} subtitle={scopeName(atlas, st)}>
+          <Panel title={`Highest ${n} counties`} subtitle={scopeLabel}>
             <Chart option={rankedOption(top.labels, top.values, m, chart, color)} height={Math.max(320, chart === 'bar' ? n * 22 : 380)} onClick={(p) => p.dataIndex !== undefined && nav(`/county/${atlas.counties.fips[top.idx[chart === 'bar' ? top.idx.length - 1 - p.dataIndex : p.dataIndex]]}`)} />
           </Panel>
-          <Panel title={`Lowest ${n} counties`} subtitle={scopeName(atlas, st)}>
+          <Panel title={`Lowest ${n} counties`} subtitle={scopeLabel}>
             <Chart option={rankedOption(bottom.labels, bottom.values, m, chart, '#5c6b7a')} height={Math.max(320, chart === 'bar' ? n * 22 : 380)} onClick={(p) => p.dataIndex !== undefined && nav(`/county/${atlas.counties.fips[bottom.idx[chart === 'bar' ? bottom.idx.length - 1 - p.dataIndex : p.dataIndex]]}`)} />
           </Panel>
           <Panel title="Distribution across counties" subtitle="Histogram, colored by map class">

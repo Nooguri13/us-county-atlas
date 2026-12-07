@@ -220,3 +220,15 @@ table.data tr:hover td { background: #f7f9fb; }
 .note { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
 .section-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .section-title p { margin: 0; color: var(--text-muted); }
+
+.filterbar { margin-top: 12px; border-top: 1px solid var(--border, #dfe1e2); padding-top: 12px; }
+.filterbar-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.filterbar-head .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filterbar-body { margin-top: 12px; background: #f7f9fb; border: 1px solid #e3e6ea; border-radius: 8px; padding: 12px 12px 4px; }
+.filterbar .rule { background: #fff; border: 1px solid #e3e6ea; border-radius: 8px; padding: 8px 10px; }
+.filterbar .field input[type='number'] { min-width: 120px; width: 140px; }
+.preset { text-align: left; border: 1px solid #dfe1e2; background: #fff; border-radius: 8px; padding: 12px; cursor: pointer; font: inherit; }
+.preset:hover, .preset.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,94,162,.15); }
+.preset b { display: block; margin-bottom: 4px; }
+.diffbar { display: grid; grid-template-columns: 180px 1fr 70px; gap: 8px; align-items: center; font-size: .82rem; padding: 3px 0; }
+@media print { .masthead, .banner, .filterbar, .toolbar, footer { display: none !important; } }

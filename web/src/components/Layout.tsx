@@ -12,6 +12,7 @@ const NAV = [
   { to: '/environment', label: 'Fire & environment' },
   { to: '/jobs', label: 'Jobs & economy' },
   { to: '/ai', label: 'AI insights' },
+  { to: '/finder', label: 'County finder' },
   { to: '/about', label: 'Data & methods' },
 ];
 
