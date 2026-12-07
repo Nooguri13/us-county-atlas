@@ -20,6 +20,7 @@ import Gallery from './pages/Gallery';
 import Story from './pages/Story';
 import { lazy, Suspense } from 'react';
 const View3D = lazy(() => import('./pages/View3D'));
+import Trends from './pages/Trends';
 
 export default function App() {
   const [ctx, setCtx] = useState<AtlasCtx | null>(null);
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="finder" element={<Finder />} />
             <Route path="gallery" element={<Gallery />} />
             <Route path="story" element={<Story />} />
+            <Route path="trends" element={<Trends />} />
             <Route path="3d" element={<Suspense fallback={<div className="container section">Loading 3D view…</div>}><View3D /></Suspense>} />
             <Route path="*" element={<div className="container section"><h1>Page not found</h1></div>} />
           </Route>

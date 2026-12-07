@@ -5,6 +5,8 @@ import { fmt, fmtNum } from '../lib/format';
 import { summary } from '../lib/stats';
 import USMap from '../components/USMap';
 import Chart from '../components/Chart';
+import TrendPanel from '../components/TrendPanel';
+import { METRIC_TO_SERIES } from '../lib/timeseries';
 import DataTable from '../components/DataTable';
 import Panel, { Kpi, PageHeader, Segmented } from '../components/Panel';
 import { FactorChips, MetricSelect, SchemeSelect, StateSelect } from '../components/Pickers';
@@ -88,6 +90,10 @@ export default function Explore() {
             <Panel title="Counties by level" subtitle="National quintile tiers"><Chart option={tierPie(atlas, metric, idx, scheme)} height={270} /></Panel>
             <Panel title={rp.title}><Chart option={rp.option} height={250} /></Panel>
           </div>
+        </div>
+        <div style={{ marginTop: 18 }}>
+          <TrendPanel key={metric + (st || '')} atlasIndex={atlas.index} initial={METRIC_TO_SERIES[metric] || 'population'}
+            entities={[...(st ? [{ name: atlas.states[st].name, state: st, bold: true }] : []), { name: 'United States', us: true, bold: !st, dashed: !!st, color: '#162e51' }]} />
         </div>
 
         <div className="grid g2" style={{ marginTop: 18 }}>

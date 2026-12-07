@@ -1,0 +1,72 @@
+[
+ {
+  "key": "population",
+  "label": "Population",
+  "unit": "people",
+  "format": "int",
+  "source": "U.S. Census Bureau population estimates (intercensal 1970\u20132020, postcensal 2020\u20132024)",
+  "start": 1970,
+  "end": 2024,
+  "counties": 3144
+ },
+ {
+  "key": "per_capita_income",
+  "label": "Per capita personal income",
+  "unit": "$ (current)",
+  "format": "usd",
+  "source": "U.S. Bureau of Economic Analysis, CAINC1",
+  "start": 1969,
+  "end": 2025,
+  "counties": 3144
+ },
+ {
+  "key": "personal_income",
+  "label": "Total personal income",
+  "unit": "$ thousands (current)",
+  "format": "usdk",
+  "source": "U.S. Bureau of Economic Analysis, CAINC1",
+  "start": 1969,
+  "end": 2025,
+  "counties": 3091
+ },
+ {
+  "key": "employment",
+  "label": "Total jobs",
+  "unit": "jobs",
+  "format": "int",
+  "source": "U.S. Bureau of Economic Analysis, CAEMP25S (SIC, 1969\u20132000) and CAEMP25N (NAICS, 2001+)",
+  "start": 1969,
+  "end": 2022,
+  "counties": 3082
+ },
+ {
+  "key": "unemployment_rate",
+  "label": "Unemployment rate",
+  "unit": "%",
+  "format": "pct1",
+  "source": "U.S. Bureau of Labor Statistics, Local Area Unemployment Statistics",
+  "start": 1990,
+  "end": 2024,
+  "counties": 3143
+ },
+ {
+  "key": "crash_deaths_total",
+  "label": "Traffic crash deaths",
+  "unit": "deaths",
+  "format": "int",
+  "source": "NHTSA Fatality Analysis Reporting System (FARS)",
+  "start": 1975,
+  "end": 2023,
+  "counties": 3132
+ },
+ {
+  "key": "crash_rate",
+  "label": "Traffic deaths per 100,000 people",
+  "unit": "per 100k",
+  "format": "num1",
+  "source": "NHTSA FARS; Census population estimates",
+  "start": 1975,
+  "end": 2023,
+  "counties": 3131
+ }
+]

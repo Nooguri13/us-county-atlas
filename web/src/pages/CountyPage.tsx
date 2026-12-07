@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { countyLabel, useAtlas } from '../lib/data';
 import { fmt, ordinal } from '../lib/format';
 import Panel, { Kpi, PageHeader } from '../components/Panel';
+import TrendPanel from '../components/TrendPanel';
 import USMap from '../components/USMap';
 import Chart from '../components/Chart';
 import { pieOption, radarOption } from '../lib/charts';
@@ -53,6 +54,9 @@ export default function CountyPage() {
             const g = goodPct(atlas, k, v(k));
             return <Kpi key={k} label={km.label} value={fmt(km, v(k), { compact: true })} sub={`${Number.isFinite(pct(atlas, k, v(k))) ? ordinal(Math.round(pct(atlas, k, v(k)))) + ' percentile' : 'No data'} · US ${fmt(km, atlas.us[k], { compact: true })}`} tone={!Number.isFinite(g) || km.higherIsBetter === null ? undefined : g >= 50 ? 'good' : 'bad'} />;
           })}
+        </div>
+        <div style={{ marginTop: 18 }}>
+          <TrendPanel key={fips} atlasIndex={atlas.index} entities={[{ name: countyLabel(atlas, i), fips, bold: true, color: '#d83933' }, { name: S.name, state: st, color: '#005ea2' }, { name: 'United States', us: true, dashed: true, color: '#162e51' }]} />
         </div>
         <div className="grid g2" style={{ marginTop: 18 }}>
           <Panel title="Well-being profile" subtitle="Direction-adjusted national percentiles (100 = most favorable)">
