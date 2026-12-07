@@ -1,0 +1,152 @@
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { geoArea, geoMercator, geoPath } from 'd3-geo';
+import { scaleQuantile } from 'd3-scale';
+import { interpolateYlGnBu } from 'd3-scale-chromatic';
+import Panel, { PageHeader, Segmented } from '../components/Panel';
+import Chart from '../components/Chart';
+
+interface Use { code: string; desc: string; cat: string; n: number; avg: number | null; med: number | null; acres: number; land: number | null; bldg: number | null; total: number | null }
+interface Zip { zip: string; city: string; n: number; avg: number | null; med: number | null; total: number | null; acres: number; sf_n: number; sf_med: number | null; sale_med: number | null; sale_n: number; sf_lot: number | null; homestead: number | null; mix: Record<string, { n: number; total: number | null }> }
+interface Jax { source: string; parcels: number; uses: Use[]; zips: Zip[]; sales: Record<string, Record<string, number>>; flood: Record<string, Record<string, { n: number; total: number | null }>>; evac: Record<string, number>; price: Record<string, { n: number; med: number | null }>; geo: any }
+
+const API = 'https://maps.coj.net/coj/rest/services/CityBiz/Parcels/MapServer/0/query';
+const jv = (r: any) => (r.TOT_LND_VA == null && r.TOT_IMPR_V == null ? null : (r.TOT_LND_VA || 0) + (r.TOT_IMPR_V || 0));
+const PAO = (re: string) => `https://paopropertysearch.coj.net/Basic/Detail.aspx?RE=${re}`;
+const usd = (v: number | null | undefined) => (v == null ? '—' : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v).toLocaleString()}`);
+const CAT_COLORS: Record<string, string> = { 'Single-family': '#1a4480', 'Condo & co-op': '#2e8540', 'Multi-family': '#0071bc', 'Mobile homes': '#9ecae1', 'Other residential': '#6baed6', 'Vacant residential': '#c9a227', Commercial: '#d83933', 'Vacant commercial': '#f2938c', Industrial: '#8c564b', 'Vacant industrial': '#c49c94', Agricultural: '#5aa02c', Institutional: '#7d4fb3', Government: '#e5a000', Miscellaneous: '#999999', Unclassified: '#cccccc' };
+const cc = (c: string) => CAT_COLORS[c] || '#888';
+
+function ZipMap({ jax, value, sel, onSel }: { jax: Jax; value: (z: Zip) => number | null; sel: string | null; onSel: (z: string) => void }) {
+  const W = 620, H = 560;
+  const byZip = useMemo(() => Object.fromEntries(jax.zips.map((z) => [z.zip, z])), [jax]);
+  const feats = useMemo(() => jax.geo.features.filter((f: any) => byZip[f.properties.zip]).map((f: any) => {
+    if (geoArea(f) <= 2 * Math.PI) return f;
+    const rev = (polys: any[]) => polys.map((rings: any[]) => rings.map((r: any[]) => [...r].reverse()));
+    const g = f.geometry;
+    return { ...f, geometry: g.type === 'Polygon' ? { ...g, coordinates: rev([g.coordinates])[0] } : { ...g, coordinates: rev(g.coordinates) } };
+  }), [jax, byZip]);
+  const proj = useMemo(() => geoMercator().fitSize([W, H], { type: 'FeatureCollection', features: feats } as any), [feats]);
+  const path = geoPath(proj);
+  const vals = jax.zips.map(value).filter((v): v is number => v != null);
+  const sc = scaleQuantile<string>().domain(vals).range([0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => interpolateYlGnBu(t)));
+  const [hov, setHov] = useState<string | null>(null);
+  const h = hov ? byZip[hov] : null;
+  return (
+    <div style={{ position: 'relative' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }}>
+        {feats.map((f: any, k: number) => { const z = byZip[f.properties.zip]; const v = value(z); return <path key={k} d={path(f) || ''} fill={v == null ? '#eee' : sc(v)} stroke={sel === z.zip ? '#d83933' : '#fff'} strokeWidth={sel === z.zip ? 3 : 0.8} style={{ cursor: 'pointer' }} onMouseEnter={() => setHov(z.zip)} onMouseLeave={() => setHov(null)} onClick={() => onSel(z.zip)} />; })}
+      </svg>
+      {h && <div className="jx-tip"><b>{h.zip} · {h.city}</b><span>{h.n.toLocaleString()} parcels · median {usd(h.med)}</span><span>Single-family median {usd(h.sf_med)}</span><span>2024–26 median sale {usd(h.sale_med)}</span></div>}
+    </div>
+  );
+}
+
+function Lookup({ uses }: { uses: Use[] }) {
+  const [no, setNo] = useState(''); const [st, setSt] = useState(''); const [zip, setZip] = useState(''); const [use, setUse] = useState(''); const [re, setRe] = useState('');
+  const [rows, setRows] = useState<any[] | null>(null); const [open, setOpen] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const esc = (s: string) => s.replace(/'/g, "''").toUpperCase().trim();
+  const run = async () => {
+    const w: string[] = [];
+    if (re.trim()) w.push(`RE_NOSPACE = '${esc(re).replace(/[^0-9]/g, '')}'`);
+    if (no.trim()) w.push(`STREET_NO = '${esc(no)}'`);
+    if (st.trim()) w.push(`ST_NAME LIKE '${esc(st)}%'`);
+    if (zip.trim()) w.push(`ZIPCODE = ${parseInt(zip) || 0}`);
+    if (use) w.push(`PUSE = '${use}'`);
+    if (!re.trim() && !st.trim()) { setErr('Enter an RE # or a street name.'); return; }
+    setBusy(true); setErr('');
+    try {
+      const p = new URLSearchParams({ where: w.join(' AND '), outFields: 'RE,RE_NOSPACE,STREET_NO,ST_NAME,ST_TYPE,ST_DIR,UNIT_NO,ADDRCITY,ZIPCODE,PUSE,DESCPU,CAMA_VAL,TOT_LND_VA,TOT_BLD_VA,TOT_IMPR_V,CURREXEMPT,ACRES,NBBLDGS,SALESLYY,SALESLMM,SALESLDD,FLD_ZONE,EVAC_TYPE,ZON_LABEL,LND_LABEL', returnGeometry: 'false', orderByFields: 'ST_NAME,STREET_NO', resultRecordCount: '100', f: 'json' });
+      const d = await (await fetch(`${API}?${p}`)).json();
+      if (d.error) throw new Error(d.error.message);
+      setRows(d.features.map((f: any) => f.attributes));
+    } catch (e) { setErr('Lookup failed: ' + (e as Error).message); setRows(null); }
+    setBusy(false);
+  };
+  return (
+    <Panel title="Property lookup" subtitle="Live search of the City of Jacksonville parcel service. Each result links to its official Property Appraiser record.">
+      <form className="jx-form" onSubmit={(e) => { e.preventDefault(); run(); }}>
+        <label className="field"><span>RE #</span><input value={re} onChange={(e) => setRe(e.target.value)} placeholder="000006-0030" /></label>
+        <label className="field"><span>Street #</span><input value={no} onChange={(e) => setNo(e.target.value)} placeholder="2503" /></label>
+        <label className="field"><span>Street name</span><input value={st} onChange={(e) => setSt(e.target.value)} placeholder="SUMMERFIELD" /></label>
+        <label className="field"><span>Zip</span><input value={zip} onChange={(e) => setZip(e.target.value)} placeholder="32234" /></label>
+        <label className="field"><span>Property Use</span><select value={use} onChange={(e) => setUse(e.target.value)}><option value="">All uses</option>{[...uses].sort((a, b) => a.code.localeCompare(b.code)).map((u) => <option key={u.code + u.desc} value={u.code}>{u.code} {u.desc}</option>)}</select></label>
+        <button className="btn gold" disabled={busy}>{busy ? 'Searching…' : 'Search'}</button>
+      </form>
+      {err && <p style={{ color: '#d83933' }}>{err}</p>}
+      {rows && <>
+        <p className="small muted">{rows.length === 100 ? 'First 100 matches. Add a street # or zip to narrow.' : `${rows.length} match${rows.length === 1 ? '' : 'es'}.`}</p>
+        <div className="table-scroll"><table className="data"><thead><tr><th>RE #</th><th>Street #</th><th>Street Name</th><th>Type</th><th>Direction</th><th>Unit</th><th>City</th><th>Zip</th><th>Property Use</th><th className="num">Just value</th><th className="num">Acres</th><th>Last sale</th><th></th></tr></thead><tbody>
+          {rows.map((r) => <Fragment key={r.RE_NOSPACE + r.UNIT_NO}><tr className="jx-row" onClick={() => setOpen(open === r.RE_NOSPACE ? null : r.RE_NOSPACE)}><td><a href={PAO(r.RE_NOSPACE)} target="_blank" rel="noreferrer">{r.RE}</a></td><td>{r.STREET_NO}</td><td>{r.ST_NAME}</td><td>{r.ST_TYPE}</td><td>{r.ST_DIR}</td><td>{r.UNIT_NO}</td><td>{(r.ADDRCITY || '').trim()}</td><td>{r.ZIPCODE}</td><td className="small">{r.PUSE} {r.DESCPU}</td><td className="num">{usd(jv(r))}</td><td className="num">{r.ACRES?.toFixed(2)}</td><td>{r.SALESLYY ? `${r.SALESLMM}/${r.SALESLDD}/${r.SALESLYY}` : '—'}</td><td className="small">{open === r.RE_NOSPACE ? '▲ Hide' : '▼ Details'}</td></tr>
+            {open === r.RE_NOSPACE && <tr><td colSpan={13} className="jx-detail"><div className="jx-dgrid">{([['Just (market) value', usd(jv(r))], ['Land value', usd(r.TOT_LND_VA)], ['Building value', usd(r.TOT_BLD_VA)], ['Extra features (pools, docks…)', usd(r.TOT_IMPR_V != null && r.TOT_BLD_VA != null ? r.TOT_IMPR_V - r.TOT_BLD_VA : null)], ['Exemptions', usd(r.CURREXEMPT)], ['Last sale price', usd(r.CAMA_VAL)], ['Last sale date', r.SALESLYY ? `${r.SALESLMM}/${r.SALESLDD}/${r.SALESLYY}` : '—'], ['Acres', r.ACRES?.toFixed(3)], ['Buildings', r.NBBLDGS], ['Property Use', `${r.PUSE} ${r.DESCPU}`], ['Zoning', r.ZON_LABEL], ['Future land use', r.LND_LABEL], ['FEMA flood zone', r.FLD_ZONE], ['Evacuation zone', r.EVAC_TYPE]] as [string, any][]).map(([k, v]) => <div key={k}><span>{k}</span><b>{v == null || String(v).trim() === '' ? '—' : v}</b></div>)}</div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}><a className="btn" href={PAO(r.RE_NOSPACE)} target="_blank" rel="noreferrer">Value history, sales history & taxes (official record) ↗</a><a className="btn ghost" href="https://maps.coj.net/jaxgis/" target="_blank" rel="noreferrer">JaxGIS map ↗</a></div></td></tr>}
+          </Fragment>)}
+        </tbody></table></div>
+      </>}
+      <p className="small muted" style={{ marginBottom: 0 }}>Owner names aren't shown here; they're on the official record. Also see the <a href="https://maps.coj.net/jaxgis/" target="_blank" rel="noreferrer">JaxGIS map</a> and the <a href="https://www.jacksonville.gov/departments/property-appraiser" target="_blank" rel="noreferrer">Property Appraiser</a>.</p>
+    </Panel>
+  );
+}
+
+export default function JaxProperty() {
+  const [jax, setJax] = useState<Jax | null>(null);
+  const [mv, setMv] = useState<'sf_med' | 'sale_med' | 'med' | 'n' | 'homestead'>('sf_med');
+  const [sel, setSel] = useState<string | null>(null);
+  const [cat, setCat] = useState<string>('All');
+  useEffect(() => { fetch('/data/jax.json').then((r) => r.json()).then(setJax); }, []);
+  if (!jax) return <div className="container section">Loading Jacksonville property data…</div>;
+  const cats = Object.entries(jax.uses.reduce((m, u) => { (m[u.cat] ||= { n: 0, total: 0, acres: 0 }); m[u.cat].n += u.n; m[u.cat].total += u.total || 0; m[u.cat].acres += u.acres; return m; }, {} as Record<string, { n: number; total: number; acres: number }>)).sort((a, b) => b[1].n - a[1].n);
+  const total = cats.reduce((s, [, v]) => s + v.total, 0);
+  const uses = jax.uses.filter((u) => cat === 'All' || u.cat === cat);
+  const z = sel ? jax.zips.find((x) => x.zip === sel) : null;
+  const price = Object.entries(jax.price).filter(([, p]) => p.n >= 25);
+  const years = Object.keys(jax.sales).map(Number).filter((y) => y >= 1970);
+  const pie = (data: { name: string; value: number }[]): any => ({ tooltip: { trigger: 'item' }, series: [{ type: 'pie', radius: ['38%', '64%'], center: ['50%', '50%'], minShowLabelAngle: 6, avoidLabelOverlap: true, label: { fontSize: 11 }, data: data.map((d) => ({ ...d, itemStyle: { color: cc(d.name) } })) }] });
+  const mvLabel = { sf_med: 'Median single-family just value', sale_med: 'Median single-family sale price, 2024–2026 sales', med: 'Median value (all parcels)', n: 'Number of parcels', homestead: 'Homestead share of single-family homes (%)' }[mv];
+  return (
+    <>
+      <div className="dz-top"><PageHeader eyebrow="Jacksonville · Duval County, FL" title="Jacksonville property explorer">Every one of Duval County's {jax.parcels.toLocaleString()} parcels, summarized by Property Use, ZIP code, sale year and flood zone, plus a live property lookup.</PageHeader></div>
+      <div className="container section">
+        <div className="cs-stats">
+          {[[jax.parcels.toLocaleString(), 'parcels'], [usd(total), 'total just value'], [String(jax.uses.length), 'Property Use codes'], [String(jax.zips.length), 'ZIP codes'], [cats[0] ? Math.round(100 * cats[0][1].n / jax.parcels) + '%' : '', cats[0]?.[0].toLowerCase() || '']].map(([b, s]) => <div key={s}><b>{b}</b><span>{s}</span></div>)}
+        </div>
+        <Lookup uses={jax.uses} />
+        <div style={{ height: 18 }} />
+        <div className="grid g2">
+          <Panel title="Parcels by Property Use group"><Chart option={pie(cats.map(([name, v]) => ({ name, value: v.n })))} height={340} /></Panel>
+          <Panel title="Just value by Property Use group" subtitle="Where Duval's property value sits"><Chart option={pie(cats.map(([name, v]) => ({ name, value: Math.round(v.total) })))} height={340} /></Panel>
+        </div>
+        <div style={{ height: 18 }} />
+        <Panel title="ZIP code map" subtitle={`${mvLabel}. Click a ZIP for its breakdown.`} actions={<Segmented value={mv} onChange={setMv} options={[{ value: 'sf_med', label: 'Home value' }, { value: 'sale_med', label: 'Sale price' }, { value: 'med', label: 'All parcels' }, { value: 'n', label: 'Parcels' }, { value: 'homestead', label: 'Homestead %' }]} />}>
+          <div className="jx-mapgrid">
+            <ZipMap jax={jax} value={(x) => x[mv] as number | null} sel={sel} onSel={setSel} />
+            <div>{z ? <>
+              <h3 style={{ marginTop: 0 }}>{z.zip} · {z.city}</h3>
+              <div className="potd-stats jx-zs">{[[z.n.toLocaleString(), 'parcels'], [usd(z.med), 'median value'], [usd(z.sf_med), 'median single-family'], [usd(z.sale_med), `median sale '24–26 (${z.sale_n})`], [z.homestead != null ? z.homestead + '%' : '—', 'homesteaded'], [z.sf_lot != null ? z.sf_lot.toFixed(2) + ' ac' : '—', 'avg home lot'], [usd(z.total), 'total value']].map(([b, s]) => <div key={s}><b>{b}</b><span>{s}</span></div>)}</div>
+              <Chart option={pie(Object.entries(z.mix).map(([name, v]) => ({ name, value: v.n })).sort((a, b) => b.value - a.value))} height={260} />
+            </> : <p className="muted">Click any ZIP code on the map to see its property mix and values.</p>}</div>
+          </div>
+        </Panel>
+        <div style={{ height: 18 }} />
+        <Panel title={`Single-family sale price history, ${price[0]?.[0]}–${price[price.length - 1]?.[0]}`} subtitle="Median price of each home's most recent sale of $10K or more, by year of that sale (older sales are only counted if the home hasn't sold since). Bars: number of those sales. Nominal dollars.">
+          <Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 70, right: 70, top: 40, bottom: 50 }, dataZoom: [{ type: 'slider', height: 16, bottom: 6 }], xAxis: { type: 'category', data: price.map(([y]) => y) }, yAxis: [{ type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, { type: 'value', splitLine: { show: false } }], series: [{ name: 'Median sale price', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 3, color: '#0071bc' }, areaStyle: { opacity: 0.12, color: '#0071bc' }, data: price.map(([, p]) => p.med) }, { name: 'Homes sold', type: 'bar', yAxisIndex: 1, itemStyle: { color: 'rgba(250,180,40,.55)' }, data: price.map(([, p]) => p.n) }] } as any} height={360} />
+        </Panel>
+        <Panel title={`All Property Use codes (${uses.length})`} actions={<select value={cat} onChange={(e) => setCat(e.target.value)}><option>All</option>{cats.map(([c]) => <option key={c}>{c}</option>)}</select>}>
+          <div className="table-scroll" style={{ maxHeight: 520 }}><table className="data"><thead><tr><th>Code</th><th>Property Use</th><th>Group</th><th className="num">Parcels</th><th className="num">Median value</th><th className="num">Average value</th><th className="num">Total value</th><th className="num">Acres</th></tr></thead><tbody>
+            {uses.map((u) => <tr key={u.code + u.desc}><td>{u.code}</td><td><b>{u.desc}</b></td><td><span className="jx-dot" style={{ background: cc(u.cat) }} />{u.cat}</td><td className="num">{u.n.toLocaleString()}</td><td className="num">{usd(u.med)}</td><td className="num">{usd(u.avg)}</td><td className="num">{usd(u.total)}</td><td className="num">{Math.round(u.acres).toLocaleString()}</td></tr>)}
+          </tbody></table></div>
+        </Panel>
+        <div style={{ height: 18 }} />
+        <div className="grid g2">
+          <Panel title="Top 15 Property Uses by total value"><Chart option={{ tooltip: { trigger: 'axis', valueFormatter: (v: number) => usd(v) }, grid: { left: 190, right: 30, top: 10, bottom: 30 }, xAxis: { type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, yAxis: { type: 'category', inverse: true, data: [...jax.uses].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).map((u) => u.desc) }, series: [{ type: 'bar', data: [...jax.uses].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).map((u) => ({ value: u.total, itemStyle: { color: cc(u.cat) } })) }] } as any} height={420} /></Panel>
+          <Panel title="Parcels by year of last sale" subtitle="Stacked by Property Use group"><Chart option={{ tooltip: { trigger: 'axis' }, legend: { type: 'scroll', top: 0 }, grid: { left: 60, right: 20, top: 40, bottom: 40 }, dataZoom: [{ type: 'slider', height: 16, bottom: 4 }], xAxis: { type: 'category', data: years }, yAxis: { type: 'value' }, series: cats.slice(0, 8).map(([c]) => ({ name: c, type: 'bar', stack: 's', itemStyle: { color: cc(c) }, data: years.map((y) => jax.sales[y]?.[c] || 0) })) } as any} height={420} /></Panel>
+        </div>
+        <div style={{ height: 18 }} />
+        <div className="grid g2">
+          <Panel title="Parcels in FEMA flood zones"><Chart option={{ tooltip: { trigger: 'axis' }, legend: { type: 'scroll', top: 0 }, grid: { left: 190, right: 20, top: 40, bottom: 30 }, xAxis: { type: 'value' }, yAxis: { type: 'category', data: Object.keys(jax.flood) }, series: cats.slice(0, 6).map(([c]) => ({ name: c, type: 'bar', stack: 's', itemStyle: { color: cc(c) }, data: Object.values(jax.flood).map((f) => f[c]?.n || 0) })) } as any} height={320} /></Panel>
+          <Panel title="Parcels by hurricane evacuation zone"><Chart option={{ tooltip: { trigger: 'axis' }, grid: { left: 80, right: 20, top: 10, bottom: 30 }, xAxis: { type: 'category', data: Object.keys(jax.evac).sort() }, yAxis: { type: 'value' }, series: [{ type: 'bar', itemStyle: { color: '#0071bc' }, data: Object.keys(jax.evac).sort().map((k) => jax.evac[k]) }] } as any} height={320} /></Panel>
+        </div>
+        <p className="small muted">Source: {jax.source}, via the City's public ArcGIS REST service (maps.coj.net). Values are the Property Appraiser's certified just (market) value: land + buildings + extra features. Sale prices are each parcel's most recent recorded sale; year-by-year value history for a single property is on its official record. Summaries only; no owner information is stored on this site.</p>
+      </div>
+    </>
+  );
+}

@@ -22,6 +22,7 @@ import DataCenter from './pages/DataCenter';
 import CaseStudy from './pages/CaseStudy';
 import Moving from './pages/Moving';
 import MyPlaces from './pages/MyPlaces';
+import JaxProperty from './pages/JaxProperty';
 import Safety from './pages/Safety';
 import Environment from './pages/Environment';
 import Jobs from './pages/Jobs';
@@ -75,6 +76,7 @@ export default function App() {
             <Route path="case-study" element={<CaseStudy />} />
             <Route path="moving" element={<Moving />} />
             <Route path="my" element={<MyPlaces />} />
+            <Route path="jacksonville" element={<JaxProperty />} />
             <Route path="city/:geoid" element={<CityPage />} />
             <Route path="safety" element={<Safety />} />
             <Route path="environment" element={<Environment />} />
