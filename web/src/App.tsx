@@ -17,6 +17,8 @@ import Match from './pages/Match';
 import ReportCard from './pages/ReportCard';
 import Disasters from './pages/Disasters';
 import Present from './pages/Present';
+import Game from './pages/Game';
+import DataCenter from './pages/DataCenter';
 import Safety from './pages/Safety';
 import Environment from './pages/Environment';
 import Jobs from './pages/Jobs';
@@ -65,6 +67,8 @@ export default function App() {
             <Route path="report-card" element={<ReportCard />} />
             <Route path="disasters" element={<Disasters />} />
             <Route path="present" element={<Present />} />
+            <Route path="play" element={<Game />} />
+            <Route path="data" element={<DataCenter />} />
             <Route path="city/:geoid" element={<CityPage />} />
             <Route path="safety" element={<Safety />} />
             <Route path="environment" element={<Environment />} />

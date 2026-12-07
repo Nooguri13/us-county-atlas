@@ -516,3 +516,19 @@ html.dark .map-controls button { background: #172741; color: #e6edf6; border-col
 .present-ctl button { font: inherit; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 .present-ctl span { margin-left: auto; color: #9fb3cc; font-size: .85rem; }
 @media (max-width: 900px) { .present-slide { grid-template-columns: 1fr; padding: 16px 20px; gap: 10px; } }
+
+.game-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.game-stats { display: flex; gap: 10px; } .game-stats div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 14px; text-align: center; } .game-stats b { display: block; font-size: 1.4rem; } .game-stats span { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; }
+.game-q { text-align: center; margin: 22px 0 14px; } .game-q span { color: #d83933; }
+.game-cards { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.game-card { position: relative; font: inherit; border: 0; cursor: pointer; border-radius: 16px; padding: 20px; color: #fff; text-align: center; box-shadow: 0 12px 30px rgba(11,29,54,.25); transition: transform .2s, filter .3s; }
+.game-card.a { background: radial-gradient(ellipse at 0% 0%, #f05a4f, #8f1d18); } .game-card.b { background: radial-gradient(ellipse at 100% 0%, #3f8de0, #062a55); }
+.game-card:hover { transform: translateY(-3px); } .game-card.lose { filter: grayscale(.7) brightness(.8); } .game-card.win { box-shadow: 0 0 0 4px #ffbe2e, 0 16px 40px rgba(11,29,54,.35); }
+.game-card h3 { font-family: Merriweather, serif; font-size: 1.6rem; margin: 0 0 10px; }
+.game-map { background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px; }
+.game-val { font-size: 2.6rem; font-weight: 900; margin-top: 10px; font-family: Merriweather, serif; animation: capin .4s; }
+.game-badge { position: absolute; top: 12px; right: 12px; background: #ffbe2e; color: #1b1b1b; font-weight: 800; border-radius: 999px; padding: 4px 10px; font-size: .8rem; }
+.game-result { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 16px 0; text-align: center; } .game-result b { font-size: 1.5rem; } .game-result b.ok { color: #008817; } .game-result b.no { color: #d83933; }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.dl-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); } .dl-card small { color: var(--text-muted); } .dl-card div { display: flex; gap: 8px; margin-top: 4px; }
+@media (max-width: 760px) { .game-cards { grid-template-columns: 1fr; } }

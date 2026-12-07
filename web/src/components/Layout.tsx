@@ -18,6 +18,8 @@ const NAV = [
   { to: '/ai', label: 'AI insights' },
   { to: '/disasters', label: 'Disaster explorer', more: true },
   { to: '/present', label: '▶ Presentation mode', more: true },
+  { to: '/play', label: 'Higher or Lower game', more: true },
+  { to: '/data', label: 'Download data', more: true },
   { to: '/gallery', label: 'Map gallery', more: true },
   { to: '/safety', label: 'Safety', more: true },
   { to: '/environment', label: 'Fire & environment', more: true },
