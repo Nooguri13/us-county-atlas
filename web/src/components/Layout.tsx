@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
+import CountySearch from './CountySearch';
+
+const NAV = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/explore', label: 'Explore factors' },
+  { to: '/rankings', label: 'Top 10' },
+  { to: '/states', label: 'States' },
+  { to: '/compare', label: 'Compare' },
+  { to: '/safety', label: 'Accidents & safety' },
+  { to: '/environment', label: 'Fire & environment' },
+  { to: '/jobs', label: 'Jobs & economy' },
+  { to: '/ai', label: 'AI insights' },
+  { to: '/about', label: 'Data & methods' },
+];
+
+export const SESSION_URL = 'https://app.devin.ai/sessions/2adc9477816b4d95a5c33a92d4c2158d';
+
+export function Logo() {
+  return (
+    <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+      <rect width="64" height="64" rx="12" fill="#ffffff" />
+      <path d="M14 22l8-6 10 3 9-4 9 6-2 9 4 7-7 9-9 2-6 4-6-5-8-2-4-10z" fill="#112e51" />
+      <circle cx="33" cy="32" r="5" fill="#ffbe2e" />
+    </svg>
+  );
+}
+
+export default function Layout() {
+  const loc = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => { window.scrollTo(0, 0); setOpen(false); }, [loc.pathname]);
+  return (
+    <>
+      <a className="skip" href="#main">Skip to main content</a>
+      <div className="banner">
+        <div className="container">
+          <span>An independent public-data project by <b>Sai</b></span>
+          <span className="banner-src">Sources: County Health Rankings · FEMA National Risk Index · BLS · U.S. Census Bureau</span>
+        </div>
+      </div>
+      <header className="masthead">
+        <div className="container masthead-inner">
+          <Link to="/" className="brand">
+            <Logo />
+            <div>
+              <div className="brand-name">US County Atlas</div>
+              <div className="brand-tag">Every county. Every factor. One map.</div>
+            </div>
+          </Link>
+          <div className="masthead-search"><CountySearch compact /></div>
+          <button className="menu-btn" onClick={() => setOpen(!open)} aria-expanded={open}>Menu</button>
+        </div>
+        <nav className={`mainnav ${open ? 'open' : ''}`} aria-label="Primary">
+          <div className="container">
+            {NAV.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
+                {n.label}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      </header>
+      <main id="main">
+        <Outlet />
+      </main>
+      <footer className="footer">
+        <div className="container footer-grid">
+          <div>
+            <div className="footer-brand"><Logo /> <span>US County Atlas</span></div>
+            <p>Interactive data on 3,144 U.S. counties and county-equivalents across 88 indicators, from population and traffic deaths to wildfire risk, air quality and jobs.</p>
+            <p className="small">Created and authored by <b>Sai</b>. Independent project; not affiliated with any government agency.</p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            {NAV.slice(1, 6).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+          </div>
+          <div>
+            <h4>Topics</h4>
+            {NAV.slice(6).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+          </div>
+          <div>
+            <h4>Sources</h4>
+            <a href="https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation" target="_blank" rel="noreferrer">County Health Rankings 2025</a>
+            <a href="https://hazards.fema.gov/nri/" target="_blank" rel="noreferrer">FEMA National Risk Index</a>
+            <a href="https://www.bls.gov/cew/" target="_blank" rel="noreferrer">BLS QCEW 2023</a>
+            <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noreferrer">Census Gazetteer 2023</a>
+            <a href={SESSION_URL} target="_blank" rel="noreferrer" className="muted">Request changes</a>
+          </div>
+        </div>
+        <div className="container footer-bottom">© {new Date().getFullYear()} Sai · US County Atlas · Built with open public data</div>
+      </footer>
+    </>
+  );
+}

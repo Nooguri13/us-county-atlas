@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import type { Topology } from 'topojson-specification';
+import { AtlasContext, prepare, type AtlasCtx, type RawAtlas } from './lib/data';
+import Layout, { Logo } from './components/Layout';
+import Home from './pages/Home';
+import Explore from './pages/Explore';
+import Rankings from './pages/Rankings';
+import States from './pages/States';
+import StatePage from './pages/StatePage';
+import CountyPage from './pages/CountyPage';
+import Compare from './pages/Compare';
+import Safety from './pages/Safety';
+import Environment from './pages/Environment';
+import Jobs from './pages/Jobs';
+import AIInsights from './pages/AIInsights';
+import About from './pages/About';
+
+export default function App() {
+  const [ctx, setCtx] = useState<AtlasCtx | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    Promise.all([fetch('/data/atlas.json').then((r) => r.json()), fetch('/data/us.topo.json').then((r) => r.json())])
+      .then(([raw, topo]: [RawAtlas, Topology]) => setCtx({ atlas: prepare(raw), topo }))
+      .catch((e) => setErr(String(e)));
+  }, []);
+  if (!ctx)
+    return (
+      <div className="boot">
+        <div className="boot-logo"><Logo /></div>
+        <h1>US County Atlas</h1>
+        <p>{err ? `Could not load data: ${err}` : 'Loading data for 3,144 counties…'}</p>
+        {!err && <div className="spinner" />}
+      </div>
+    );
+  return (
+    <AtlasContext.Provider value={ctx}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="explore" element={<Explore />} />
+            <Route path="explore/:metric" element={<Explore />} />
+            <Route path="rankings" element={<Rankings />} />
+            <Route path="states" element={<States />} />
+            <Route path="state/:st" element={<StatePage />} />
+            <Route path="county/:fips" element={<CountyPage />} />
+            <Route path="compare" element={<Compare />} />
+            <Route path="safety" element={<Safety />} />
+            <Route path="environment" element={<Environment />} />
+            <Route path="jobs" element={<Jobs />} />
+            <Route path="ai" element={<AIInsights />} />
+            <Route path="about" element={<About />} />
+            <Route path="*" element={<div className="container section"><h1>Page not found</h1></div>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AtlasContext.Provider>
+  );
+}
