@@ -532,3 +532,13 @@ html.dark .map-controls button { background: #172741; color: #e6edf6; border-col
 .dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .dl-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); } .dl-card small { color: var(--text-muted); } .dl-card div { display: flex; gap: 8px; margin-top: 4px; }
 @media (max-width: 760px) { .game-cards { grid-template-columns: 1fr; } }
+
+.cs-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.cs-stats div { background: linear-gradient(135deg, #0b1d36, #1a4480); color: #fff; border-radius: 12px; padding: 14px; text-align: center; } .cs-stats b { display: block; font-size: 1.7rem; font-family: Merriweather, serif; color: #ffbe2e; } .cs-stats span { font-size: .78rem; color: #c9d6e6; }
+.cs-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 22px; }
+.cs-node { position: relative; border: 2px solid #1a4480; border-radius: 12px; padding: 12px; background: var(--surface); } .cs-node b { display: block; color: #1a4480; } .cs-node small { color: var(--text-muted); }
+.cs-node i { position: absolute; right: -19px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 900; color: #e5a000; font-size: 1.2rem; }
+html.dark .cs-node b { color: #8cc4ff; }
+.cs-list { list-style: none; margin: 0; padding: 0; } .cs-list li { display: flex; flex-direction: column; padding: 7px 0; border-bottom: 1px solid var(--border); } .cs-list span { font-size: .84rem; color: var(--text-muted); }
+.cs-ch { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; } .cs-ch div { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; } .cs-ch span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #e5a000; color: #1b1b1b; font-weight: 900; margin-bottom: 6px; } .cs-ch b { display: block; } .cs-ch p { margin: 4px 0 0; font-size: .86rem; color: var(--text-muted); }
+.cs-links { display: flex; flex-wrap: wrap; gap: 8px; }

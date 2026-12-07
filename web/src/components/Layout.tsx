@@ -16,6 +16,7 @@ const NAV = [
   { to: '/report-card', label: 'State grades' },
   { to: '/compare', label: 'Compare' },
   { to: '/ai', label: 'AI insights' },
+  { to: '/case-study', label: 'How I built it', more: true },
   { to: '/disasters', label: 'Disaster explorer', more: true },
   { to: '/present', label: '▶ Presentation mode', more: true },
   { to: '/play', label: 'Higher or Lower game', more: true },
