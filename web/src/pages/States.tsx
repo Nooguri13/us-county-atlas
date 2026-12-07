@@ -28,7 +28,7 @@ export default function States() {
   return (
     <>
       <PageHeader eyebrow="States" title="State-by-state comparison">
-        All 50 states and the District of Columbia. Click a state on the map or in the table for its county-level dashboard.
+        All 50 states and the District of Columbia. Click a state on the map or in the table for its county-level dashboard. <Link to="/report-card">See every state's report card →</Link> · <Link to="/compare?lv=state&a=s:06&b=s:48">Compare two states ⚔</Link>
       </PageHeader>
       <div className="container section">
         <Panel>

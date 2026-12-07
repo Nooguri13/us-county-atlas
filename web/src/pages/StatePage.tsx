@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { countyLabel, scopeIdx, useAtlas } from '../lib/data';
 import { fmt, ordinal } from '../lib/format';
 import TrendPanel from '../components/TrendPanel';
+import { StateReportPanel } from './ReportCard';
 import Panel, { Kpi, PageHeader } from '../components/Panel';
 import { FactorChips, MetricSelect } from '../components/Pickers';
 import USMap from '../components/USMap';
@@ -40,6 +41,7 @@ export default function StatePage() {
             return <Kpi key={k} label={km.label} value={fmt(km, S.values[k], { compact: true })} sub={`${ordinal(r.r)} highest of ${r.n} · US ${fmt(km, atlas.us[k], { compact: true })}`} />;
           })}
         </div>
+        <div style={{ marginTop: 18 }}><StateReportPanel st={st} /></div>
         <div style={{ margin: '18px 0' }}>
           <TrendPanel key={st} atlasIndex={atlas.index} entities={[{ name: S.name, state: st, bold: true, color: '#005ea2' }, { name: 'United States', us: true, dashed: true, color: '#162e51' }]} />
         </div>

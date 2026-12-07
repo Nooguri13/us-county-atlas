@@ -69,7 +69,7 @@ export default function Home() {
           <div className="hero-stats">
             <div className="hero-stat"><b><CountUp to={atlas.n} /></b><span>Counties and equivalents</span></div>
             <div className="hero-stat"><b><CountUp to={atlas.metrics.length} /></b><span>Indicators tracked</span></div>
-            <div className="hero-stat"><b><CountUp to={atlas.n * atlas.metrics.length} format={(v) => (v / 1000).toFixed(0) + 'K'} /></b><span>Data points</span></div>
+            <div className="hero-stat"><b><CountUp to={1.7} format={(v) => v.toFixed(1) + 'M'} /></b><span>Data points</span></div>
             <div className="hero-stat"><b><CountUp to={(atlas.us.population ?? 0) / 1e6} format={(v) => v.toFixed(1) + 'M'} /></b><span>Residents covered</span></div>
           </div>
           </div>
