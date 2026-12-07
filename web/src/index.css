@@ -272,3 +272,12 @@ table.data tr:hover td { background: #f7f9fb; }
 .author-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .author-skills span { font-size: .72rem; border: 1px solid #ffffff40; border-radius: 999px; padding: 3px 9px; color: #e3eaf3; }
 @media (max-width: 800px) { .author { grid-template-columns: 1fr; } }
+
+.map3d { position: relative; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #f7f9fc, #dde4ec); border: 1px solid #dfe1e2; }
+.map3d.dark { background: radial-gradient(ellipse at 50% 25%, #1d3b66 0%, #0b1d36 55%, #050d1a 100%); border-color: #0b1d36; }
+.map3d-canvas { position: absolute; inset: 0; cursor: grab; }
+.map3d-canvas canvas { display: block; }
+.map3d-hint { position: absolute; left: 12px; bottom: 10px; font-size: .74rem; color: #5c6b7a; background: #ffffffcc; padding: 3px 8px; border-radius: 999px; pointer-events: none; }
+.map3d.dark .map3d-hint { color: #c9d6e6; background: #0b1d36aa; }
+.map3d-msg { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.kpi-big { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }

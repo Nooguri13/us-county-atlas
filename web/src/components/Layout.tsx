@@ -6,6 +6,7 @@ const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/story', label: 'Data story' },
   { to: '/explore', label: 'Explore' },
+  { to: '/3d', label: '3D view' },
   { to: '/gallery', label: 'Map gallery' },
   { to: '/rankings', label: 'Top 10' },
   { to: '/states', label: 'States' },
@@ -77,11 +78,11 @@ export default function Layout() {
           </div>
           <div>
             <h4>Explore</h4>
-            {NAV.slice(1, 8).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            {NAV.slice(1, 9).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </div>
           <div>
             <h4>Topics</h4>
-            {NAV.slice(8).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            {NAV.slice(9).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </div>
           <div>
             <h4>Sources</h4>

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import MiniMap from '../components/MiniMap';
 import CountUp from '../components/CountUp';
 import AuthorCard from '../components/AuthorCard';
+import { lazy, Suspense } from 'react';
+import { Segmented } from '../components/Panel';
+const Map3D = lazy(() => import('../components/Map3D'));
 import { Link, useNavigate } from 'react-router-dom';
 import { countyLabel, useAtlas } from '../lib/data';
 import { fmt, fmtNum } from '../lib/format';
@@ -18,6 +21,7 @@ export default function Home() {
   const nav = useNavigate();
   const [metric, setMetric] = useState('population');
   const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState<'2d' | '3d'>('3d');
   const [heroK, setHeroK] = useState(0);
   useEffect(() => { const t = setInterval(() => setHeroK((k) => (k + 1) % atlas.featured.length), 3500); return () => clearInterval(t); }, [atlas]);
   useEffect(() => {
@@ -85,8 +89,8 @@ export default function Home() {
             <FactorChips value={metric} onChange={(k) => { setPlaying(false); setMetric(k); }} />
           </div>
           <div className="grid g-map">
-            <Panel title={m.label} subtitle={`${m.description} Source: ${m.source}.`}>
-              <USMap metric={metric} />
+            <Panel title={m.label} subtitle={`${m.description} Source: ${m.source}.`} actions={<Segmented value={view} onChange={setView} options={[{ value: '3d', label: '3D' }, { value: '2d', label: '2D' }]} />}>
+              {view === '3d' ? <Suspense fallback={<div style={{ height: 520 }} />}><Map3D metric={metric} height={520} autoRotate={!playing} /></Suspense> : <USMap metric={metric} />}
             </Panel>
             <div className="grid" style={{ alignContent: 'start' }}>
               <div className="kpis">
