@@ -69,7 +69,7 @@ for (q, r), g in H.items():
     allv = [v for vs in g.values() for v in vs]
     if len(allv) < 5: continue
     top = max(g.items(), key=lambda kv: len(kv[1]))[0]
-    hexes.append({'q': q, 'r': r, 'n': len(allv), 'med': med(allv), 'top': top, 'sale': med(S[(q, r)]) if len(S[(q, r)]) >= 5 else None,
-                  'g': {c: [len(vs), med(vs) if len(vs) >= 5 else None] for c, vs in g.items()}})
+    hexes.append({'q': q, 'r': r, 'n': len(allv), 'med': med(allv), 'tot': round(sum(allv)), 'top': top, 'sale': med(S[(q, r)]) if len(S[(q, r)]) >= 5 else None,
+                  'g': {c: [len(vs), med(vs) if len(vs) >= 5 else None, round(sum(vs))] for c, vs in g.items()}})
 json.dump({'lon0': LON0, 'lat0': LAT0, 'size': SIZE, 'kx': KX, 'ky': KY, 'hexes': hexes}, open(OUT, 'w'), separators=(',', ':'))
 print('hexes', len(hexes), 'bytes', os.path.getsize(OUT))

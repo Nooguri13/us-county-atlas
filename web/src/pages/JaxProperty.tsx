@@ -103,6 +103,9 @@ export default function JaxProperty() {
   const [h3, setH3] = useState(false);
   const [hg, setHg] = useState<'all' | 'grp'>('grp');
   useEffect(() => { fetch('/data/jax_hex.json').then((r) => r.json()).then(setHex); }, []);
+  const [ls, setLs] = useState<{ k: string; d: number }>({ k: 'med', d: -1 });
+  const [mh, setMh] = useState(110);
+  useEffect(() => { const m = document.querySelector('.masthead') as HTMLElement | null; if (m) setMh(m.offsetHeight); }, [jax]);
   if (!jax) return <div className="container section">Loading Jacksonville property data…</div>;
   const cats = Object.entries(jax.uses.reduce((m, u) => { (m[u.cat] ||= { n: 0, total: 0, acres: 0 }); m[u.cat].n += u.n; m[u.cat].total += u.total || 0; m[u.cat].acres += u.acres; return m; }, {} as Record<string, { n: number; total: number; acres: number }>)).sort((a, b) => b[1].n - a[1].n);
   const total = cats.reduce((s, [, v]) => s + v.total, 0);
@@ -116,14 +119,28 @@ export default function JaxProperty() {
   const cmpYears = Array.from({ length: 2026 - 1985 + 1 }, (_, i) => String(1985 + i));
   const years = Object.keys(jax.sales).map(Number).filter((y) => y >= 1970);
   const pie = (data: { name: string; value: number }[]): any => ({ tooltip: { trigger: 'item' }, series: [{ type: 'pie', radius: ['38%', '64%'], center: ['50%', '50%'], minShowLabelAngle: 6, avoidLabelOverlap: true, label: { fontSize: 11 }, data: data.map((d) => ({ ...d, itemStyle: { color: cc(d.name) } })) }] });
+  const FZ = ['Coastal high hazard (VE)', '1% annual chance (A/AE)', '0.2% annual chance (500-yr)'];
+  const floodShare = groupNames.map((g) => { const t = cats.find(([c]) => c === g)?.[1].total || 0; const f = FZ.slice(0, 2).reduce((a, k) => a + (jax.flood[k]?.[g]?.total || 0), 0); return [g, t ? Math.round(1000 * f / t) / 10 : 0] as [string, number]; }).sort((a, b) => b[1] - a[1]);
+  const LB: [string, string][] = [['zip', 'ZIP'], ['city', 'City'], ['n', 'Parcels'], ['med', 'Median just value'], ['sf_med', 'Single-family median'], ['sale_med', "Median sale '24–26"], ['homestead', 'Homestead %'], ['total', 'Total value']];
+  const maxMed = Math.max(...jax.zips.map((x) => x.med || 0));
   const mvLabel = { gmed: `Median just value, ${gl}`, gsale: `Median sale price of ${gl} parcels sold 2024–2026`, gn: `Number of ${gl} parcels`, med: 'Median just value, all parcels', homestead: 'Homestead share of single-family homes (%)' }[mv];
   return (
     <>
-      <div className="dz-top"><PageHeader eyebrow="Jacksonville · Duval County, FL" title="Jacksonville property explorer">Every one of Duval County's {jax.parcels.toLocaleString()} parcels, summarized by Property Use, ZIP code, sale year and flood zone, plus a live property lookup.</PageHeader></div>
-      <div className="container section">
-        <div className="cs-stats">
-          {[[jax.parcels.toLocaleString(), 'parcels'], [usd(total), 'total just value'], [String(jax.uses.length), 'Property Use codes'], [String(jax.zips.length), 'ZIP codes'], [cats[0] ? Math.round(100 * cats[0][1].n / jax.parcels) + '%' : '', cats[0]?.[0].toLowerCase() || '']].map(([b, s]) => <div key={s}><b>{b}</b><span>{s}</span></div>)}
+      <div className="jx-hero">
+        {hex && <div className="jx-hero-bg"><Hex3D data={hex} grp="All" metric="med" cc={cc} height={470} bg /></div>}
+        <div className="container jx-hero-in">
+          <div className="eyebrow">Jacksonville · Duval County, Florida</div>
+          <h1>Jacksonville property explorer</h1>
+          <p>All {jax.parcels.toLocaleString()} parcels in Duval County, summarized by every Property Use, ZIP code, neighborhood, sale year and flood zone, plus a live lookup of any property on the City's official parcel service.</p>
+          <div className="jx-hero-kpis">
+            {[[jax.parcels.toLocaleString(), 'parcels'], [usd(total), 'total just value'], [String(jax.uses.length), 'Property Use codes'], [String(groupNames.length), 'Property Use groups'], [String(jax.zips.length), 'ZIP codes'], [hex ? hex.hexes.length.toLocaleString() : '…', 'neighborhood hexagons']].map(([b, t]) => <div key={t}><b>{b}</b><span>{t}</span></div>)}
+          </div>
+          <div className="jx-hero-by">Built by Sai Rithwik Nooguri · Data: City of Jacksonville JaxGIS &amp; Duval County Property Appraiser</div>
         </div>
+      </div>
+      <nav className="jx-nav" style={{ top: mh }}><div className="container">{[['lookup', 'Lookup'], ['uses', 'Property Use'], ['zipmap', 'ZIP map'], ['hex', 'Hex map'], ['history', 'Price history'], ['compare', 'Compare groups'], ['flood', 'Flood risk'], ['leader', 'ZIP leaderboard'], ['codes', 'All codes'], ['more', 'More charts']].map(([id, l]) => <a key={id} href={'#' + id} onClick={(e) => { e.preventDefault(); const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }}>{l}</a>)}</div></nav>
+      <div className="container section">
+        <div id="lookup" />
         <Lookup uses={jax.uses} />
         <div style={{ height: 18 }} />
         <div className="grid g2">
@@ -131,11 +148,13 @@ export default function JaxProperty() {
           <Panel title="Just value by Property Use group" subtitle="Where Duval's property value sits"><Chart option={pie(cats.map(([name, v]) => ({ name, value: Math.round(v.total) })))} height={340} /></Panel>
         </div>
         <div style={{ height: 18 }} />
+        <div id="uses" />
         <Panel title="Property Use focus" subtitle="Pick any Property Use group. The ZIP map, ZIP breakdown and price history below switch to it.">
           <div className="jx-chips">{groupNames.map((g) => <button key={g} className={g === grp ? 'on' : ''} onClick={() => setGrp(g)}><span className="jx-dot" style={{ background: cc(g) }} />{g} <small>{jax.groups[g].n.toLocaleString()}</small></button>)}</div>
           <div className="potd-stats jx-gs">{[[G.n.toLocaleString(), `${gl} parcels`], [(100 * G.n / jax.parcels).toFixed(1) + '%', 'of all parcels'], [usd(G.med), 'median just value'], [usd(G.avg), 'average just value'], [usd(G.sale_med), `median sale '24–26 (${G.sale_n.toLocaleString()} sales)`], [G.acres != null ? G.acres.toFixed(2) + ' ac' : '—', 'average parcel size']].map(([b, t]) => <div key={t}><b>{b}</b><span>{t}</span></div>)}</div>
         </Panel>
         <div style={{ height: 18 }} />
+        <div id="zipmap" />
         <Panel title={`ZIP code map: ${grp}`} subtitle={`${mvLabel}. Click a ZIP for its breakdown.`} actions={<Segmented value={mv} onChange={setMv} options={[{ value: 'gmed', label: 'Just value' }, { value: 'gsale', label: 'Sale price' }, { value: 'gn', label: 'Parcels' }, { value: 'med', label: 'All uses' }, { value: 'homestead', label: 'Homestead %' }]} />}>
           <div className="jx-mapgrid">
             <ZipMap jax={jax} value={(x) => mv === 'gmed' ? gz(x.zip)?.med ?? null : mv === 'gsale' ? (gz(x.zip)?.sale_n ?? 0) >= 5 ? gz(x.zip)!.sale_med : null : mv === 'gn' ? gz(x.zip)?.n ?? null : x[mv]} sel={sel} onSel={setSel} />
@@ -150,14 +169,17 @@ export default function JaxProperty() {
           </div>
         </Panel>
         <div style={{ height: 18 }} />
-        {hex && <Panel title={`Neighborhood hex map: ${hg === 'grp' ? grp : 'all Property Uses'}`} subtitle={`Duval split into ${hex.hexes.length.toLocaleString()} hexagons about 0.5 km across, each summarizing the parcels inside it (hexagons with fewer than 5 parcels are left out). ${hm === 'top' ? 'Color: the most common Property Use.' : hm === 'n' ? 'Color: number of parcels.' : hm === 'sale' ? 'Color: median single-family sale price, 2024–26 (hexagons with 5+ sales).' : 'Color: median just value (5+ parcels).'} Hover a hexagon for details${h3 ? '; drag to rotate, scroll to zoom' : ''}.`} actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Segmented value={hg} onChange={setHg} options={[{ value: 'grp', label: grp }, { value: 'all', label: 'All uses' }]} /><Segmented value={hm} onChange={setHm} options={[{ value: 'med', label: 'Just value' }, { value: 'n', label: 'Parcels' }, { value: 'sale', label: 'SF sale price' }, { value: 'top', label: 'Main use' }]} /><Segmented value={h3 ? '3d' : '2d'} onChange={(v) => setH3(v === '3d')} options={[{ value: '2d', label: '2D' }, { value: '3d', label: '3D' }]} /></div>}>
+        <div id="hex" />
+        {hex && <Panel title={`Neighborhood hex map: ${hg === 'grp' ? grp : 'all Property Uses'}`} subtitle={`Duval split into ${hex.hexes.length.toLocaleString()} hexagons about 0.5 km across, each summarizing the parcels inside it (hexagons with fewer than 5 parcels are left out). ${hm === 'top' ? 'Color: the most common Property Use.' : hm === 'n' ? 'Color: number of parcels.' : hm === 'sale' ? 'Color: median single-family sale price, 2024–26 (hexagons with 5+ sales).' : hm === 'dens' ? 'Color: total just value per acre of hexagon area.' : 'Color: median just value (5+ parcels).'} Hover a hexagon for details${h3 ? '; drag to rotate, scroll to zoom' : ''}.`} actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Segmented value={hg} onChange={setHg} options={[{ value: 'grp', label: grp }, { value: 'all', label: 'All uses' }]} /><Segmented value={hm} onChange={setHm} options={[{ value: 'med', label: 'Just value' }, { value: 'n', label: 'Parcels' }, { value: 'sale', label: 'SF sale price' }, { value: 'dens', label: '$ per acre' }, { value: 'top', label: 'Main use' }]} /><Segmented value={h3 ? '3d' : '2d'} onChange={(v) => setH3(v === '3d')} options={[{ value: '2d', label: '2D' }, { value: '3d', label: '3D' }]} /></div>}>
           {h3 ? <Hex3D data={hex} grp={hg === 'grp' && hm !== 'top' ? grp : 'All'} metric={hm} cc={cc} /> : <HexMap data={hex} grp={hg === 'grp' && hm !== 'top' ? grp : 'All'} metric={hm} cc={cc} />}
           {hm === 'top' && <div className="jx-chips" style={{ marginTop: 10 }}>{groupNames.map((g) => <span key={g} className="jx-sub" style={{ margin: 0 }}><span className="jx-dot" style={{ background: cc(g) }} />{g}</span>)}</div>}
         </Panel>}
+        <div id="history" />
         <Panel title={`${grp} sale price history, ${price[0]?.[0] ?? ''}–${price[price.length - 1]?.[0] ?? ''}`} subtitle="Median price of each parcel's most recent sale of $10K or more, by year of that sale (older sales are only counted if the parcel hasn't sold since). Years with fewer than 10 sales are hidden. A sale covering several parcels shows the full price on each, which inflates medians for vacant land and commercial groups. Bars: number of those sales. Nominal dollars.">
           <Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 70, right: 70, top: 40, bottom: 50 }, dataZoom: [{ type: 'slider', height: 16, bottom: 6 }], xAxis: { type: 'category', data: price.map(([y]) => y) }, yAxis: [{ type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, { type: 'value', splitLine: { show: false } }], series: [{ name: 'Median sale price', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 3, color: cc(grp) }, itemStyle: { color: cc(grp) }, areaStyle: { opacity: 0.12, color: cc(grp) }, data: price.map(([, p]) => p.med) }, { name: 'Parcels sold', type: 'bar', yAxisIndex: 1, itemStyle: { color: 'rgba(250,180,40,.55)' }, data: price.map(([, p]) => p.n) }] } as any} height={360} />
         </Panel>
         <div style={{ height: 18 }} />
+        <div id="compare" />
         <Panel title="Compare Property Use groups" subtitle="Median sale price by year of most recent sale, 1985–2026 (years with fewer than 10 sales are blank). Click groups to add or remove them.">
           <div className="jx-chips">{groupNames.map((g) => <button key={g} className={cmp.includes(g) ? 'on' : ''} onClick={() => setCmp(cmp.includes(g) ? cmp.filter((x) => x !== g) : [...cmp, g])}><span className="jx-dot" style={{ background: cc(g) }} />{g}</button>)}</div>
           <Chart option={{ tooltip: { trigger: 'axis', valueFormatter: (v: number) => usd(v) }, legend: { type: 'scroll', top: 0 }, grid: { left: 70, right: 20, top: 40, bottom: 50 }, dataZoom: [{ type: 'slider', height: 16, bottom: 6 }], xAxis: { type: 'category', data: cmpYears }, yAxis: { type: 'log', axisLabel: { formatter: (v: number) => usd(v) } }, series: cmp.map((g) => ({ name: g, type: 'line', smooth: true, symbol: 'none', connectNulls: false, lineStyle: { width: 2.5, color: cc(g) }, itemStyle: { color: cc(g) }, data: cmpYears.map((y) => { const p = jax.groups[g].price[y]; return p && p.n >= 10 ? p.med : null; }) })) } as any} height={380} />
@@ -168,6 +190,25 @@ export default function JaxProperty() {
           <Panel title="Recent sales by Property Use group" subtitle="Parcels sold 2024–2026 for $10K or more, and their median price"><Chart option={{ tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 140, right: 60, top: 40, bottom: 30 }, xAxis: [{ type: 'value', name: 'sales' }, { type: 'value', show: false }], yAxis: { type: 'category', inverse: true, data: [...groupNames].sort((a, b) => jax.groups[b].sale_n - jax.groups[a].sale_n) }, series: [{ name: 'Sales', type: 'bar', data: [...groupNames].sort((a, b) => jax.groups[b].sale_n - jax.groups[a].sale_n).map((g) => ({ value: jax.groups[g].sale_n, itemStyle: { color: cc(g) } })) }, { name: 'Median price', type: 'scatter', xAxisIndex: 1, symbolSize: 12, itemStyle: { color: '#0b1d36' }, tooltip: { valueFormatter: (v: number) => usd(v) }, data: [...groupNames].sort((a, b) => jax.groups[b].sale_n - jax.groups[a].sale_n).map((g) => jax.groups[g].sale_med) }] } as any} height={420} /></Panel>
         </div>
         <div style={{ height: 18 }} />
+        <div id="flood" />
+        <Panel title="Flood risk exposure" subtitle="Parcels and just value inside FEMA flood zones. VE is the coastal high-hazard zone with wave action; A/AE is the 1%-a-year (100-year) floodplain; the 0.2% zone is the 500-year floodplain.">
+          <div className="jx-flood-kpis">{FZ.map((k, i) => { const f = jax.flood[k] || {}; const n = Object.values(f).reduce((a, x) => a + x.n, 0); const v = Object.values(f).reduce((a, x) => a + (x.total || 0), 0); return <div key={k} className={'fz' + i}><span>{k}</span><b>{usd(v)}</b><small>{n.toLocaleString()} parcels · {(100 * v / total).toFixed(1)}% of county value</small></div>; })}</div>
+          <div className="grid g2">
+            <Chart option={{ tooltip: { trigger: 'axis', valueFormatter: (v: number) => usd(v) }, legend: { type: 'scroll', top: 0 }, grid: { left: 190, right: 20, top: 40, bottom: 30 }, xAxis: { type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, yAxis: { type: 'category', data: FZ }, series: groupNames.map((g) => ({ name: g, type: 'bar', stack: 's', itemStyle: { color: cc(g) }, data: FZ.map((k) => Math.round(jax.flood[k]?.[g]?.total || 0)) })) } as any} height={340} />
+            <Chart option={{ title: { text: 'Share of each group\'s value in the 100-year floodplain (VE + A/AE)', textStyle: { fontSize: 13, fontWeight: 600 }, left: 0 }, tooltip: { trigger: 'axis', valueFormatter: (v: number) => v + '%' }, grid: { left: 140, right: 40, top: 36, bottom: 30 }, xAxis: { type: 'value', axisLabel: { formatter: '{value}%' } }, yAxis: { type: 'category', inverse: true, data: floodShare.map(([g]) => g) }, series: [{ type: 'bar', label: { show: true, position: 'right', formatter: '{c}%', fontSize: 11 }, data: floodShare.map(([g, v]) => ({ value: v, itemStyle: { color: cc(g) } })) }] } as any} height={340} />
+          </div>
+        </Panel>
+        <div style={{ height: 18 }} />
+        <div id="leader" />
+        <Panel title="ZIP code leaderboard" subtitle="Click a column to sort, or a row to open that ZIP on the map.">
+          <div className="table-wrap"><table className="data-table jx-lb"><thead><tr>{LB.map(([k, l]) => <th key={k} className={k === 'zip' || k === 'city' ? '' : 'num'} onClick={() => setLs({ k, d: ls.k === k ? -ls.d : -1 })} style={{ cursor: 'pointer' }}>{l}{ls.k === k ? (ls.d < 0 ? ' ▼' : ' ▲') : ''}</th>)}</tr></thead>
+            <tbody>{[...jax.zips].sort((a: any, b: any) => { const x = a[ls.k], y = b[ls.k]; return (typeof x === 'string' ? String(x).localeCompare(y) : (x ?? -1) - (y ?? -1)) * ls.d; }).map((zz, i) => <tr key={zz.zip} onClick={() => { setSel(zz.zip); const el = document.getElementById('zipmap'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - mh - 56, behavior: 'smooth' }); }} style={{ cursor: 'pointer' }}>
+              <td><span className="jx-rank">{i + 1}</span><b>{zz.zip}</b></td><td>{zz.city}</td><td className="num">{zz.n.toLocaleString()}</td>
+              <td className="num"><div className="jx-bar"><i style={{ width: (100 * (zz.med || 0) / maxMed) + '%' }} /><span>{usd(zz.med)}</span></div></td>
+              <td className="num">{usd(zz.sf_med)}</td><td className="num">{usd(zz.sale_med)}</td><td className="num">{zz.homestead != null ? zz.homestead + '%' : '—'}</td><td className="num">{usd(zz.total)}</td></tr>)}</tbody></table></div>
+        </Panel>
+        <div style={{ height: 18 }} />
+        <div id="codes" />
         <Panel title={`All Property Use codes (${uses.length})`} actions={<select value={cat} onChange={(e) => setCat(e.target.value)}><option>All</option>{cats.map(([c]) => <option key={c}>{c}</option>)}</select>}>
           <div className="table-scroll" style={{ maxHeight: 520 }}><table className="data"><thead><tr><th>Code</th><th>Property Use</th><th>Group</th><th className="num">Parcels</th><th className="num">Median value</th><th className="num">Average value</th><th className="num">Total value</th><th className="num">Acres</th></tr></thead><tbody>
             {uses.map((u) => <tr key={u.code + u.desc}><td>{u.code}</td><td><b>{u.desc}</b></td><td><span className="jx-dot" style={{ background: cc(u.cat) }} />{u.cat}</td><td className="num">{u.n.toLocaleString()}</td><td className="num">{usd(u.med)}</td><td className="num">{usd(u.avg)}</td><td className="num">{usd(u.total)}</td><td className="num">{Math.round(u.acres).toLocaleString()}</td></tr>)}
@@ -175,7 +216,8 @@ export default function JaxProperty() {
         </Panel>
         <div style={{ height: 18 }} />
         <div className="grid g2">
-          <Panel title="Top 15 Property Uses by total value"><Chart option={{ tooltip: { trigger: 'axis', valueFormatter: (v: number) => usd(v) }, grid: { left: 190, right: 30, top: 10, bottom: 30 }, xAxis: { type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, yAxis: { type: 'category', inverse: true, data: [...jax.uses].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).map((u) => u.desc) }, series: [{ type: 'bar', data: [...jax.uses].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).map((u) => ({ value: u.total, itemStyle: { color: cc(u.cat) } })) }] } as any} height={420} /></Panel>
+          <div id="more" />
+        <Panel title="Top 15 Property Uses by total value"><Chart option={{ tooltip: { trigger: 'axis', valueFormatter: (v: number) => usd(v) }, grid: { left: 190, right: 30, top: 10, bottom: 30 }, xAxis: { type: 'value', axisLabel: { formatter: (v: number) => usd(v) } }, yAxis: { type: 'category', inverse: true, data: [...jax.uses].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).map((u) => u.desc) }, series: [{ type: 'bar', data: [...jax.uses].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).map((u) => ({ value: u.total, itemStyle: { color: cc(u.cat) } })) }] } as any} height={420} /></Panel>
           <Panel title="Parcels by year of last sale" subtitle="Stacked by Property Use group"><Chart option={{ tooltip: { trigger: 'axis' }, legend: { type: 'scroll', top: 0 }, grid: { left: 60, right: 20, top: 40, bottom: 40 }, dataZoom: [{ type: 'slider', height: 16, bottom: 4 }], xAxis: { type: 'category', data: years }, yAxis: { type: 'value' }, series: cats.slice(0, 8).map(([c]) => ({ name: c, type: 'bar', stack: 's', itemStyle: { color: cc(c) }, data: years.map((y) => jax.sales[y]?.[c] || 0) })) } as any} height={420} /></Panel>
         </div>
         <div style={{ height: 18 }} />
