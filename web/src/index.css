@@ -265,7 +265,7 @@ table.data tr:hover td { background: #f7f9fb; }
 .author { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; background: linear-gradient(135deg, #0b2a4a, #1a4480); color: #fff; border-radius: 16px; padding: 28px 30px; }
 .author h2 { color: #fff; margin: 0 0 6px; }
 .author p { color: #c9d6e6; margin: 0; }
-.author-avatar { width: 84px; height: 84px; border-radius: 50%; background: var(--gold); color: #0b2a4a; display: grid; place-items: center; font: 900 2.4rem Merriweather, serif; box-shadow: 0 0 0 5px #ffffff22; }
+.author-avatar { width: 84px; height: 84px; border-radius: 50%; background: var(--gold); color: #0b2a4a; display: grid; place-items: center; font: 900 1.6rem Merriweather, serif; box-shadow: 0 0 0 5px #ffffff22; }
 .author-stats { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 22px; }
 .author-stats b { display: block; font-size: 1.4rem; color: var(--gold); }
 .author-stats span { font-size: .75rem; color: #b8c7da; }
