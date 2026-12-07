@@ -7,20 +7,22 @@ import { NO_DATA, quantileScale, schemeFor } from '../lib/colors';
 const W = 975, H = 610;
 let cache: { topo: unknown; shapes: { i: number | undefined; p: Path2D }[]; borders: Path2D; proj: any } | null = null;
 
+export function getMapShapes(atlas: any, topo: any) {
+  if (cache && cache.topo === topo) return cache;
+  const objs = topo.objects as any;
+  const counties = (feature(topo, objs.counties) as any).features as any[];
+  const states = (feature(topo, objs.states) as any).features as any[];
+  const proj = geoIdentity().reflectY(true).fitExtent([[4, 4], [W - 4, H - 4]], { type: 'FeatureCollection', features: states } as any);
+  const path = geoPath(proj);
+  const shapes = counties.map((f) => ({ i: atlas.index[String(f.id).padStart(5, '0')] as number | undefined, p: new Path2D(path(f) || '') }));
+  const borders = new Path2D(path(mesh(topo, objs.states, (a: any, b: any) => a !== b) as any) || '');
+  cache = { topo, shapes, borders, proj };
+  return cache;
+}
+
 function useShapes() {
   const { atlas, topo } = useAtlas();
-  return useMemo(() => {
-    if (cache && cache.topo === topo) return cache;
-    const objs = topo.objects as any;
-    const counties = (feature(topo, objs.counties) as any).features as any[];
-    const states = (feature(topo, objs.states) as any).features as any[];
-    const proj = geoIdentity().reflectY(true).fitExtent([[4, 4], [W - 4, H - 4]], { type: 'FeatureCollection', features: states } as any);
-    const path = geoPath(proj);
-    const shapes = counties.map((f) => ({ i: atlas.index[String(f.id).padStart(5, '0')], p: new Path2D(path(f) || '') }));
-    const borders = new Path2D(path(mesh(topo, objs.states, (a: any, b: any) => a !== b) as any) || '');
-    cache = { topo, shapes, borders, proj };
-    return cache;
-  }, [atlas, topo]);
+  return useMemo(() => getMapShapes(atlas, topo), [atlas, topo]);
 }
 
 /** Lightweight canvas county map for small multiples and backgrounds. */

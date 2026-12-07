@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import AreaSearch from './AreaSearch';
 import AskAtlas from './AskAtlas';
+import { toggleTheme, useDark } from '../lib/theme';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -38,6 +39,7 @@ export function Logo() {
 export default function Layout() {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  const dark = useDark();
   useEffect(() => { window.scrollTo(0, 0); setOpen(false); }, [loc.pathname]);
   return (
     <>
@@ -45,7 +47,7 @@ export default function Layout() {
       <div className="banner">
         <div className="container">
           <span>An independent public-data project by <b>Sai</b></span>
-          <span className="banner-src">Sources: County Health Rankings · FEMA National Risk Index · BLS · U.S. Census Bureau</span>
+          <span className="banner-src">Sources: Census · CDC · FEMA · BLS · BEA · NHTSA <button className="theme-btn" onClick={toggleTheme} aria-label="Toggle dark mode">{dark ? '☀ Light' : '☾ Dark'}</button></span>
         </div>
       </div>
       <header className="masthead">

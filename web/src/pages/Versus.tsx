@@ -10,6 +10,7 @@ import AreaSearch from '../components/AreaSearch';
 import Chart from '../components/Chart';
 import MiniMap from '../components/MiniMap';
 import CountUp from '../components/CountUp';
+import { VersusShare } from '../components/ShareButtons';
 import TrendChart, { type TrendMode } from '../components/TrendChart';
 import { useSeries, useSeriesIndex } from '../lib/timeseries';
 import { radarOption } from '../lib/charts';
@@ -133,6 +134,7 @@ export default function Versus() {
             </div>
             <p className="vs-verdict">{winner ? <><b style={{ color: winner === A ? CA : CB }}>{winner.name}</b> comes out ahead on <b>{Math.max(res.wa, res.wb)} of {res.wa + res.wb + res.tie}</b> factors where higher or lower is clearly better.</> : <>Dead even: each side wins {res.wa} factors.</>}</p>
 
+            <div style={{ textAlign: 'center', marginBottom: 14 }}><VersusShare A={A} B={B} wa={res.wa} wb={res.wb} rows={res.rows.filter((r) => r.va !== null && r.vb !== null).sort((x, y) => Math.abs(y.pa - y.pb) - Math.abs(x.pa - x.pb)).slice(0, 6).map((r) => [r.m.label, fmt(r.m as any, r.va, { compact: true }), fmt(r.m as any, r.vb, { compact: true }), r.w === 'A' || r.w === 'B' ? r.w : null])} /></div>
             <div className="vs-cats">
               {res.cats.map((c) => (
                 <div key={c.c} className="vs-cat">

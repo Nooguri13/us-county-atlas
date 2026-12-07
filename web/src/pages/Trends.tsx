@@ -11,6 +11,7 @@ import TrendChart, { EVENTS, type TrendMode } from '../components/TrendChart';
 import { linesFor, type TrendEntity } from '../components/TrendPanel';
 import MiniMap from '../components/MiniMap';
 import CountUp from '../components/CountUp';
+import BarRace from '../components/BarRace';
 
 const DIVERGE = (t: number) => chroma.interpolateRdBu(t);
 
@@ -111,6 +112,8 @@ export default function Trends() {
           </div>
         )}
 
+        {s && <Panel title={`Bar chart race: states by ${s.label.toLowerCase()}, ${s.years[0]}–${s.years[s.years.length - 1]}`} subtitle="Watch the 15 leading states battle it out, year by year. Pick a different series above to change the race." className="race-panel"><BarRace series={s} /></Panel>}
+        <div style={{ height: 18 }} />
         <Panel title={`Line graph: ${meta?.label || ''}, ${meta?.start}–${meta?.end}`} subtitle={meta ? `Source: ${meta.source}. Drag the slider under the chart to zoom into any period; hover for exact values.` : ''}>
           <div className="toolbar">
             <Segmented value={mode} onChange={setMode} options={[{ value: 'value', label: 'Values' }, { value: 'index', label: 'Index (first year = 100)' }, { value: 'yoy', label: 'Yearly % change' }]} />

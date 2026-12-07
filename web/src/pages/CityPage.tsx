@@ -8,6 +8,7 @@ import { quantile } from '../lib/stats';
 import Panel, { Kpi, PageHeader } from '../components/Panel';
 import Chart from '../components/Chart';
 import TrendPanel from '../components/TrendPanel';
+import { CityShare } from '../components/ShareButtons';
 import { radarOption } from '../lib/charts';
 
 const KPIS = ['income', 'poverty', 'unemployment', 'home_value', 'rent', 'bachelors', 'uninsured', 'obesity'];
@@ -45,7 +46,7 @@ export default function CityPage() {
         <div style={{ marginTop: 10 }}>
           <Link className="btn gold" to={`/compare?lv=city&a=p:${geoid}&b=p:${geoid === '3651000' ? '0644000' : '3651000'}`}>Compare with another city ⚔</Link>{' '}
           {ci !== undefined && <Link className="btn ghost" to={`/county/${fips}`}>{countyLabel(atlas, ci)}</Link>}{' '}
-          <Link className="btn ghost" to={`/state/${st}`}>{S?.name}</Link>
+          <Link className="btn ghost" to={`/state/${st}`}>{S?.name}</Link>{' '}<CityShare i={i} places={p} />
         </div>
       </PageHeader>
       <div className="container section">

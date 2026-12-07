@@ -6,6 +6,7 @@ import { gradeColor, letter, LETTERS, stateGrades } from '../lib/grades';
 import Panel, { PageHeader, Segmented } from '../components/Panel';
 import USMap from '../components/USMap';
 import Chart from '../components/Chart';
+import { StateShare } from '../components/ShareButtons';
 
 export function GradeBadge({ score, size = 'm' }: { score: number; size?: 's' | 'm' | 'l' }) {
   const l = letter(score);
@@ -110,7 +111,7 @@ export function StateReportPanel({ st }: { st: string }) {
       <div className="rc-factors">
         {ranked.map((k) => <Link key={k} to={`/explore/${k}?st=${st}`} className="rc-factor"><GradeBadge score={g.factors[k]} size="s" /><span>{atlas.metricByKey[k].label}</span><b>{fmt(atlas.metricByKey[k], atlas.states[st].values[k], { compact: true })}</b></Link>)}
       </div>
-      <div style={{ marginTop: 10 }}><Link className="btn ghost" to={`/compare?lv=state&a=s:${st}&b=s:${st === '06' ? '48' : '06'}`}>Compare {atlas.states[st].name} with another state ⚔</Link></div>
+      <div style={{ marginTop: 10 }}><Link className="btn ghost" to={`/compare?lv=state&a=s:${st}&b=s:${st === '06' ? '48' : '06'}`}>Compare {atlas.states[st].name} with another state ⚔</Link> <StateShare st={st} /></div>
     </Panel>
   );
 }

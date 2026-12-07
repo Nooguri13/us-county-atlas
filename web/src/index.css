@@ -463,3 +463,31 @@ table.data tr:hover td { background: #f7f9fb; }
 .ticker-move { display: inline-flex; gap: 48px; white-space: nowrap; padding: 10px 0; animation: tick 90s linear infinite; font-size: .88rem; }
 .ticker:hover .ticker-move { animation-play-state: paused; }
 @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+.theme-btn { margin-left: 10px; font: inherit; font-size: .75rem; font-weight: 700; background: #ffffff1f; color: #fff; border: 1px solid #ffffff44; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.share-btn { background: linear-gradient(135deg, #e5a000, #ffbe2e); color: #1b1b1b; border-color: #e5a000; }
+html.dark { --bg: #0a1220; --surface: #121e33; --text: #e6edf6; --text-muted: #9fb0c6; --border: #23375a; --shadow: 0 1px 3px rgba(0,0,0,.4); color-scheme: dark; }
+html.dark .page-header { background: linear-gradient(180deg, #121e33, #0f1a2d); border-bottom-color: #23375a; }
+html.dark .field select, html.dark .field input, html.dark select, html.dark .input, html.dark .search:not(.compact) input, html.dark .ask-input input { background: #0f1a2d; color: var(--text); border-color: #2c4470; }
+html.dark .chip, html.dark .segmented, html.dark .btn.ghost, html.dark .pri-levels button, html.dark .ask-ex button { background: #172741; color: var(--text); border-color: #2c4470; }
+html.dark .chip.on, html.dark .segmented button.on { background: #2f6fc0; color: #fff; }
+html.dark .chip-num { background: #23375a; color: #c9d6e6; }
+html.dark .segmented button { color: #c9d6e6; border-right-color: #2c4470; }
+html.dark table.data th { border-bottom-color: #9fb0c6; }
+html.dark table.data td { border-bottom-color: #1f3150; }
+html.dark table.data tr:hover td { background: #172741; }
+html.dark .tag { background: #1b2f52; color: #cfe0f5; }
+html.dark .rank-list li { border-bottom-color: #1f3150; }
+html.dark .search-results, html.dark .ask-panel, html.dark .ask-msg, html.dark .match-card, html.dark .vs-cat, html.dark .ts-card, html.dark .rc-pod, html.dark .pri { background: #121e33; color: var(--text); border-color: #23375a; }
+html.dark .search-results li.act, html.dark .search-results li:hover { background: #1b2f52; }
+html.dark .ask-body, html.dark .edge, html.dark .trend-headline, html.dark .rc-factor, html.dark .vs-cat-row { background: #0f1a2d; color: var(--text); }
+html.dark .pri.on { background: #16294a; border-color: #2f6fc0; }
+html.dark .rc-pod.p1 { background: linear-gradient(160deg, #3a2f0b, #121e33); }
+html.dark .pbar, html.dark .vs-cat i { background: #1f3150; }
+html.dark .mini-ring span { background: #121e33; }
+html.dark .tl-year { color: #e6edf6; }
+html.dark .map3d:not(.dark) { background: radial-gradient(ellipse at 50% 30%, #1d2c45, #0f1a2d); }
+html.dark .kpi-value, html.dark h1, html.dark h2, html.dark h3 { color: var(--text); }
+html.dark .match-card .rank { color: #6f84a3; }
+html.dark .ticker-label { color: #1b1b1b; }
+html.dark .map-controls button { background: #172741; color: #e6edf6; border-color: #2c4470; }

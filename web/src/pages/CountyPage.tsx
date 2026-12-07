@@ -4,6 +4,7 @@ import { countyLabel, useAtlas } from '../lib/data';
 import { fmt, ordinal } from '../lib/format';
 import Panel, { Kpi, PageHeader } from '../components/Panel';
 import TrendPanel from '../components/TrendPanel';
+import { CountyShare } from '../components/ShareButtons';
 import USMap from '../components/USMap';
 import Chart from '../components/Chart';
 import { pieOption, radarOption } from '../lib/charts';
@@ -44,7 +45,7 @@ export default function CountyPage() {
         {atlas.counties.riskRating[i] && <span className="tag">FEMA risk: {atlas.counties.riskRating[i]}</span>}
         <span className="tag">{(v('pct_rural') ?? 0) > 50 ? 'Mostly rural' : 'Mostly urban'}</span>
         <div style={{ marginTop: 10 }}>
-          <Link className="btn" to={`/compare?c=${fips}`}>Compare with other counties</Link> <Link className="btn ghost" to={`/state/${st}`}>View {S.name}</Link>
+          <Link className="btn" to={`/compare?c=${fips}`}>Compare with other counties</Link> <Link className="btn ghost" to={`/state/${st}`}>View {S.name}</Link> <CountyShare i={i} />
         </div>
       </PageHeader>
       <div className="container section">
