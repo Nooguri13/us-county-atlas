@@ -88,7 +88,7 @@ def population():
         for y, v in zip(range(1999, 1989, -1), vals):
             if len(f) == 2: st[f][y] = v
             else: cty[f][y] = v
-    for fn, ys in [('co-est00int-tot.csv', range(2000, 2010)), ('co-est2020-alldata.csv', range(2010, 2020)), ('co-est2024-alldata.csv', range(2020, 2025))]:
+    for fn, ys in [('co-est00int-tot.csv', range(2000, 2010)), ('co-est2020-alldata.csv', range(2010, 2020)), ('co-est2025-alldata.csv', range(2020, 2026))]:
         for r in csv.DictReader(open(os.path.join(RAW, fn), encoding='latin-1')):
             s = r['STATE'].zfill(2); f = s + r['COUNTY'].zfill(3)
             for y in ys:
@@ -99,7 +99,7 @@ def population():
     for s in STATES:
         for y, v in st[s].items():
             if v: us[y] += v
-    years = set(range(1970, 2025))
+    years = set(range(1970, 2026))
     return cty, st, dict(us), years
 
 # ---------------- BEA ----------------
@@ -145,7 +145,7 @@ def bea(zipnames, line, share_combos):
 def laus():
     lf, un, cty = defaultdict(lambda: defaultdict(float)), defaultdict(lambda: defaultdict(float)), defaultdict(dict)
     years = set()
-    for fn in sorted(glob.glob(os.path.join(RAW, 'laucnty*.xlsx'))):
+    for fn in sorted(glob.glob(os.path.join(RAW, 'laucnty[0-9][0-9].xlsx'))):
         ws = openpyxl.load_workbook(fn, read_only=True).active
         for r in ws.iter_rows(values_only=True):
             if not r or not r[1] or not str(r[1]).strip().isdigit() or not r[2] or not str(r[2]).strip().isdigit(): continue
@@ -191,7 +191,7 @@ def rate(num_, den, per=1e5):
 
 index = []
 pc, ps, pu, py = population()
-index.append(save('population', {'label': 'Population', 'unit': 'people', 'format': 'int', 'source': 'U.S. Census Bureau population estimates (intercensal 1970–2020, postcensal 2020–2024)'}, py, pc, ps, pu))
+index.append(save('population', {'label': 'Population', 'unit': 'people', 'format': 'int', 'source': 'U.S. Census Bureau population estimates (intercensal 1970–2020, postcensal 2020–2025)'}, py, pc, ps, pu))
 
 c, s, u, y = bea(['CAINC1.zip'], '3', True)
 index.append(save('per_capita_income', {'label': 'Per capita personal income', 'unit': '$ (current)', 'format': 'usd', 'source': 'U.S. Bureau of Economic Analysis, CAINC1'}, y, c, s, u))

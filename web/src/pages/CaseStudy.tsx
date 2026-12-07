@@ -7,11 +7,11 @@ const SOURCES = [
   ['County Health Rankings 2025', '40+ health, safety and social indicators for every county'],
   ['FEMA National Risk Index', '18 natural hazards: risk scores and expected annual losses'],
   ['BLS QCEW 2023', 'Employment, establishments, pay and industry mix'],
-  ['BLS LAUS 1990–2024', 'County unemployment, 35 years'],
+  ['BLS LAUS 1990–2025', 'County unemployment, 36 years'],
   ['BEA Regional Accounts 1969–2025', 'Personal income and jobs, 57 years'],
-  ['Census population estimates 1970–2024', 'Every county, every year'],
+  ['Census population estimates 1970–2025', 'Every county, every year'],
   ['Census ACS 2019–2023 + CDC PLACES', '32 indicators for 10,216 cities and towns'],
-  ['NHTSA FARS 1975–2023', 'Every fatal traffic crash, aggregated by county'],
+  ['NHTSA FARS 1975–2024', 'Every fatal traffic crash, aggregated by county'],
 ];
 const STACK = [['React 19 + TypeScript', 'UI, routing, 22 pages'], ['Vite', 'Build and code-splitting'], ['ECharts', '15+ chart types incl. bar race, treemap, radar'], ['D3 + TopoJSON', '2D maps, projections, zoom'], ['Three.js (WebGL)', '3D county columns, 10K city spikes, fly-through'], ['Python', 'ETL pipelines for 8 sources'], ['Canvas API', 'PNG infographic generator'], ['In-browser stats', 'Pearson, OLS regression, k-means, kNN similarity']];
 const CHALLENGES = [

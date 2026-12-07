@@ -114,10 +114,10 @@ export default function Layout() {
             <a href="https://hazards.fema.gov/nri/" target="_blank" rel="noreferrer">FEMA National Risk Index</a>
             <a href="https://www.bls.gov/cew/" target="_blank" rel="noreferrer">BLS QCEW 2023</a>
             <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noreferrer">Census Gazetteer 2023</a>
-            <a href="https://www.census.gov/programs-surveys/popest.html" target="_blank" rel="noreferrer">Census population estimates 1970–2024</a>
+            <a href="https://www.census.gov/programs-surveys/popest.html" target="_blank" rel="noreferrer">Census population estimates 1970–2025</a>
             <a href="https://apps.bea.gov/regional/downloadzip.htm" target="_blank" rel="noreferrer">BEA regional income &amp; jobs 1969+</a>
-            <a href="https://www.bls.gov/lau/" target="_blank" rel="noreferrer">BLS LAUS 1990–2024</a>
-            <a href="https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars" target="_blank" rel="noreferrer">NHTSA FARS 1975–2023</a>
+            <a href="https://www.bls.gov/lau/" target="_blank" rel="noreferrer">BLS LAUS 1990–2025</a>
+            <a href="https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars" target="_blank" rel="noreferrer">NHTSA FARS 1975–2024</a>
             <a href={SESSION_URL} target="_blank" rel="noreferrer" className="muted">Request changes</a>
           </div>
         </div>

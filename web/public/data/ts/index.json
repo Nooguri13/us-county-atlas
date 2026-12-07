@@ -4,9 +4,9 @@
   "label": "Population",
   "unit": "people",
   "format": "int",
-  "source": "U.S. Census Bureau population estimates (intercensal 1970\u20132020, postcensal 2020\u20132024)",
+  "source": "U.S. Census Bureau population estimates (intercensal 1970\u20132020, postcensal 2020\u20132025)",
   "start": 1970,
-  "end": 2024,
+  "end": 2025,
   "counties": 3144
  },
  {
@@ -46,7 +46,7 @@
   "format": "pct1",
   "source": "U.S. Bureau of Labor Statistics, Local Area Unemployment Statistics",
   "start": 1990,
-  "end": 2024,
+  "end": 2025,
   "counties": 3143
  },
  {
@@ -56,7 +56,7 @@
   "format": "int",
   "source": "NHTSA Fatality Analysis Reporting System (FARS)",
   "start": 1975,
-  "end": 2023,
+  "end": 2024,
   "counties": 3132
  },
  {
@@ -66,7 +66,7 @@
   "format": "num1",
   "source": "NHTSA FARS; Census population estimates",
   "start": 1975,
-  "end": 2023,
+  "end": 2024,
   "counties": 3131
  }
 ]
