@@ -26,7 +26,7 @@ export default function CaseStudy() {
   const { atlas } = useAtlas();
   return (
     <>
-      <div className="rc-top"><PageHeader eyebrow="Case study" title="How I built the US County Atlas">A solo, end-to-end data product: from raw government files to an interactive atlas with maps, 3D, trends, rankings and an assistant. Designed and built by Sai.</PageHeader></div>
+      <div className="rc-top"><PageHeader eyebrow="Case study" title="How I built the US County Atlas">A solo, end-to-end data product: from raw government files to an interactive atlas with maps, 3D, trends, rankings and an assistant. Designed and built by Sai Rithwik Nooguri.</PageHeader></div>
       <div className="container section">
         <div className="cs-stats">
           {[[atlas.n.toLocaleString(), 'counties'], ['10,216', 'cities & towns'], ['120', 'indicators'], ['1.7M', 'data points'], ['57', 'years of history'], ['8', 'official sources'], ['22', 'pages'], ['15+', 'chart types']].map(([b, s]) => <div key={s}><b>{b}</b><span>{s}</span></div>)}

@@ -17,7 +17,7 @@ function base(title: string, eyebrow: string) {
 function footer(x: CanvasRenderingContext2D) {
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(0, H - 54, W, 54);
   x.fillStyle = '#c9d6e6'; x.font = '600 16px "Public Sans", sans-serif';
-  x.fillText('US County Atlas · designed & built by Sai', 56, H - 21);
+  x.fillText('US County Atlas · designed & built by Sai Rithwik Nooguri', 56, H - 21);
   x.textAlign = 'right'; x.fillText('Data: U.S. Census Bureau · CDC · FEMA · BLS · BEA', W - 56, H - 21); x.textAlign = 'left';
 }
 function drawMap(x: CanvasRenderingContext2D, atlas: Atlas, topo: any, colorOf: (i: number | undefined) => string, ox: number, oy: number, w: number) {

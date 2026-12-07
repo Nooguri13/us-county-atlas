@@ -51,7 +51,7 @@ export default function Layout() {
       <a className="skip" href="#main">Skip to main content</a>
       <div className="banner">
         <div className="container">
-          <span>An independent public-data project by <b>Sai</b></span>
+          <span>An independent public-data project by <b>Sai Rithwik Nooguri</b></span>
           <span className="banner-src">Sources: Census · CDC · FEMA · BLS · BEA · NHTSA <button className="theme-btn" onClick={toggleTheme} aria-label="Toggle dark mode">{dark ? '☀ Light' : '☾ Dark'}</button></span>
         </div>
       </div>
@@ -92,7 +92,7 @@ export default function Layout() {
           <div>
             <div className="footer-brand"><Logo /> <span>US County Atlas</span></div>
             <p>Interactive data on 3,144 U.S. counties and county-equivalents across 88 indicators, from population and traffic deaths to wildfire risk, air quality and jobs.</p>
-            <p className="small">Created and authored by <b>Sai</b>. Independent project; not affiliated with any government agency.</p>
+            <p className="small">Created and authored by <b>Sai Rithwik Nooguri</b>. Independent project; not affiliated with any government agency.</p>
           </div>
           <div>
             <h4>Explore</h4>
@@ -115,7 +115,7 @@ export default function Layout() {
             <a href={SESSION_URL} target="_blank" rel="noreferrer" className="muted">Request changes</a>
           </div>
         </div>
-        <div className="container footer-bottom">© {new Date().getFullYear()} Sai · US County Atlas · Built with open public data</div>
+        <div className="container footer-bottom">© {new Date().getFullYear()} Sai Rithwik Nooguri · US County Atlas · Built with open public data</div>
       </footer>
     </>
   );

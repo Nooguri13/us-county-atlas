@@ -19,7 +19,7 @@ export default function About() {
   return (
     <>
       <PageHeader eyebrow="Data & methods" title="About the US County Atlas">
-        An independent project created by <b>Sai</b> to make county-level public data easy to explore. It is not affiliated with or endorsed by any government agency.
+        An independent project created by <b>Sai Rithwik Nooguri</b> to make county-level public data easy to explore. It is not affiliated with or endorsed by any government agency.
       </PageHeader>
       <div className="container section">
         <AuthorCard />

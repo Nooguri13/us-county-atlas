@@ -57,7 +57,7 @@ export default function Story() {
     <>
       <section className="story-hero">
         <div className="container">
-          <div className="eyebrow" style={{ color: 'var(--gold)' }}>A data story by Sai</div>
+          <div className="eyebrow" style={{ color: 'var(--gold)' }}>A data story by Sai Rithwik Nooguri</div>
           <h1>Seven things the map of America tells us</h1>
           <p>Drawn from {fmtNum(atlas.n)} counties and {atlas.metrics.length} indicators. Scroll to read, hover the maps to explore.</p>
         </div>

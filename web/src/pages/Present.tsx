@@ -30,7 +30,7 @@ export default function Present() {
     const g = stateGrades(atlas).grades; const topS = atlas.stateList.find((s) => g[s].rank === 1)!;
     const colorsOf = (f: (i: number) => string | null) => atlas.counties.fips.map((_, i) => f(i));
     const out: Slide[] = [
-      { kicker: 'US County Atlas · by Sai', big: <CountUp to={atlas.n} />, title: 'Every county in America, measured', text: `${atlas.metrics.length} indicators for every county, 10,216 cities and 55 years of history: 1.7 million official data points in one interactive atlas.`, visual: <MiniMap metric="population" borderColor="#0b1d36" /> },
+      { kicker: 'US County Atlas · by Sai Rithwik Nooguri', big: <CountUp to={atlas.n} />, title: 'Every county in America, measured', text: `${atlas.metrics.length} indicators for every county, 10,216 cities and 55 years of history: 1.7 million official data points in one interactive atlas.`, visual: <MiniMap metric="population" borderColor="#0b1d36" /> },
       { kicker: 'Population', big: <CountUp to={half} />, title: `Half of all Americans live in just ${half} counties`, text: `Out of ${atlas.n.toLocaleString()} counties, the ${half} largest (gold) hold 50% of the population.`, visual: <MiniMap colors={colorsOf((i) => (halfSet.has(i) ? '#ffbe2e' : '#2b4c7e'))} borderColor="#0b1d36" /> },
     ];
     if (pop?.us) { const a = pop.us[0]!, b = pop.us[pop.us.length - 1]!; out.push({ kicker: 'Growth since 1970', big: <>+<CountUp to={((b / a) - 1) * 100} format={(x) => x.toFixed(0) + '%'} /></>, title: `From ${(a / 1e6).toFixed(0)} million to ${(b / 1e6).toFixed(0)} million Americans`, text: `U.S. population grew ${(((b / a) - 1) * 100).toFixed(0)}% between ${pop.years[0]} and ${pop.years[pop.years.length - 1]}. Map: gold = county more than doubled, orange = grew 30%+, blue = grew less, red = shrank.`, visual: <MiniMap colors={colorsOf((i) => { const s = pop.counties[i]; if (!s || !s[0] || !s[s.length - 1]) return null; const r = s[s.length - 1]! / s[0]!; return r > 2 ? '#ffbe2e' : r > 1.3 ? '#e5a000' : r > 1 ? '#5b7fb0' : '#d83933'; })} borderColor="#0b1d36" /> }); }
@@ -45,7 +45,7 @@ export default function Present() {
       let b = -1; places.values.bachelors.forEach((x, i) => { if (x === null || (places.values.population[i] ?? 0) < 50000) return; if (b < 0 || x > places.values.bachelors[b]!) b = i; });
       out.push({ kicker: 'Cities', big: <CountUp to={places.n} />, title: 'Cities and towns, compared head-to-head', text: `The most educated city of 50,000+ is ${placeLabel(places, b, (s) => atlas.states[s].abbr)}, where ${places.values.bachelors[b]?.toFixed(0)}% of adults hold a bachelor's degree.`, visual: <MiniMap metric="density" borderColor="#0b1d36" /> });
     }
-    out.push({ kicker: 'Explore it yourself', big: '20', title: 'Pages of maps, 3D, rankings, AI and trends', text: 'Find your place, compare any two cities, race the states through time and fly through America in 3D. Designed and built by Sai.', visual: <MiniMap metric="hazard_risk" borderColor="#0b1d36" /> });
+    out.push({ kicker: 'Explore it yourself', big: '20', title: 'Pages of maps, 3D, rankings, AI and trends', text: 'Find your place, compare any two cities, race the states through time and fly through America in 3D. Designed and built by Sai Rithwik Nooguri.', visual: <MiniMap metric="hazard_risk" borderColor="#0b1d36" /> });
     return out;
   }, [atlas, places, pop]);
   const n = slides.length;

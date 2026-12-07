@@ -5,11 +5,11 @@ export default function AuthorCard() {
   const { atlas } = useAtlas();
   return (
     <div className="author">
-      <div className="author-avatar" aria-hidden>S</div>
+      <div className="author-avatar" aria-hidden>SRN</div>
       <div>
         <div className="eyebrow" style={{ color: 'var(--gold)' }}>About the author</div>
-        <h2>Designed and built by Sai</h2>
-        <p>Sai built the US County Atlas end to end: merging four public datasets into one county-level model, designing the interactive maps and charts, and writing the statistics and machine-learning behind the AI insights.</p>
+        <h2>Designed and built by Sai Rithwik Nooguri</h2>
+        <p>Sai Rithwik Nooguri built the US County Atlas end to end: merging eight public datasets into one county-level model, designing the interactive maps and charts, and writing the statistics and machine-learning behind the AI insights.</p>
         <div className="author-skills">
           {['Data engineering', 'Geospatial mapping', 'Data visualization', 'Statistics & ML', 'React + TypeScript', 'UX design'].map((s) => <span key={s}>{s}</span>)}
         </div>
