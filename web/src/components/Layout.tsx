@@ -4,16 +4,18 @@ import CountySearch from './CountySearch';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
-  { to: '/explore', label: 'Explore factors' },
+  { to: '/story', label: 'Data story' },
+  { to: '/explore', label: 'Explore' },
+  { to: '/gallery', label: 'Map gallery' },
   { to: '/rankings', label: 'Top 10' },
   { to: '/states', label: 'States' },
   { to: '/compare', label: 'Compare' },
-  { to: '/safety', label: 'Accidents & safety' },
+  { to: '/safety', label: 'Safety' },
   { to: '/environment', label: 'Fire & environment' },
-  { to: '/jobs', label: 'Jobs & economy' },
+  { to: '/jobs', label: 'Jobs' },
   { to: '/ai', label: 'AI insights' },
-  { to: '/finder', label: 'County finder' },
-  { to: '/about', label: 'Data & methods' },
+  { to: '/finder', label: 'Finder' },
+  { to: '/about', label: 'About' },
 ];
 
 export const SESSION_URL = 'https://app.devin.ai/sessions/2adc9477816b4d95a5c33a92d4c2158d';
@@ -75,11 +77,11 @@ export default function Layout() {
           </div>
           <div>
             <h4>Explore</h4>
-            {NAV.slice(1, 6).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            {NAV.slice(1, 8).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </div>
           <div>
             <h4>Topics</h4>
-            {NAV.slice(6).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
+            {NAV.slice(8).map((n) => <Link key={n.to} to={n.to}>{n.label}</Link>)}
           </div>
           <div>
             <h4>Sources</h4>

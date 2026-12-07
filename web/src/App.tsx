@@ -16,6 +16,8 @@ import Jobs from './pages/Jobs';
 import AIInsights from './pages/AIInsights';
 import About from './pages/About';
 import Finder from './pages/Finder';
+import Gallery from './pages/Gallery';
+import Story from './pages/Story';
 
 export default function App() {
   const [ctx, setCtx] = useState<AtlasCtx | null>(null);
@@ -53,6 +55,8 @@ export default function App() {
             <Route path="ai" element={<AIInsights />} />
             <Route path="about" element={<About />} />
             <Route path="finder" element={<Finder />} />
+            <Route path="gallery" element={<Gallery />} />
+            <Route path="story" element={<Story />} />
             <Route path="*" element={<div className="container section"><h1>Page not found</h1></div>} />
           </Route>
         </Routes>

@@ -4,6 +4,7 @@ import { useAtlas } from '../lib/data';
 import { fmt } from '../lib/format';
 import { clean } from '../lib/stats';
 import Panel, { PageHeader } from '../components/Panel';
+import AuthorCard from '../components/AuthorCard';
 
 const SOURCES = [
   { name: 'County Health Rankings & Roadmaps, 2025 release', org: 'University of Wisconsin Population Health Institute', url: 'https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation', d: 'Population, demographics, health outcomes, crash and injury deaths, air pollution, income, education, housing and more. Each measure compiles federal sources such as CDC, Census ACS, EPA and BLS.' },
@@ -21,6 +22,8 @@ export default function About() {
         An independent project created by <b>Sai</b> to make county-level public data easy to explore. It is not affiliated with or endorsed by any government agency.
       </PageHeader>
       <div className="container section">
+        <AuthorCard />
+        <div style={{ height: 18 }} />
         <div className="grid g2">
           <Panel title="Sources">
             {SOURCES.map((s) => (

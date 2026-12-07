@@ -125,7 +125,7 @@ export function pieOption(data: { name: string; value: number; itemStyle?: any }
     tooltip: { ...tt, trigger: 'item', formatter: (p: any) => `<b>${p.name}</b><br/>${m ? fmt(m, p.value) : p.value.toLocaleString() + ' ' + unit} (${p.percent}%)` },
     legend: { type: 'scroll', bottom: 0, textStyle: { fontSize: 11 } },
     color: PALETTE,
-    series: [{ type: 'pie', radius: donut ? ['40%', '68%'] : '68%', center: ['50%', '44%'], itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 }, label: { formatter: '{d}%', fontSize: 11 }, data: data.filter((d) => d.value > 0) }],
+    series: [{ type: 'pie', radius: donut ? ['38%', '62%'] : '62%', center: ['50%', '44%'], minShowLabelAngle: 10, avoidLabelOverlap: true, itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 }, label: { formatter: '{d}%', fontSize: 11 }, labelLine: { length: 8, length2: 6 }, data: data.filter((d) => d.value > 0) }],
   };
 }
 

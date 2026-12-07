@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import MiniMap from '../components/MiniMap';
+import CountUp from '../components/CountUp';
+import AuthorCard from '../components/AuthorCard';
 import { Link, useNavigate } from 'react-router-dom';
 import { countyLabel, useAtlas } from '../lib/data';
 import { fmt, fmtNum } from '../lib/format';
@@ -14,6 +17,15 @@ export default function Home() {
   const { atlas } = useAtlas();
   const nav = useNavigate();
   const [metric, setMetric] = useState('population');
+  const [playing, setPlaying] = useState(false);
+  const [heroK, setHeroK] = useState(0);
+  useEffect(() => { const t = setInterval(() => setHeroK((k) => (k + 1) % atlas.featured.length), 3500); return () => clearInterval(t); }, [atlas]);
+  useEffect(() => {
+    if (!playing) return;
+    const t = setInterval(() => setMetric((cur) => { const l = atlas.featured; return l[(l.findIndex((x) => x.key === cur) + 1) % l.length].key; }), 2600);
+    return () => clearInterval(t);
+  }, [playing, atlas]);
+  const heroM = atlas.featured[heroK];
   const m = atlas.metricByKey[metric];
   const all = useMemo(() => Array.from({ length: atlas.n }, (_, i) => i), [atlas]);
   const top = useMemo(() => topCounties(atlas, metric, all, 10, m.higherIsBetter === true ? 'desc' : 'desc'), [atlas, metric, all, m]);
@@ -33,23 +45,29 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="container">
+        <div className="container hero-grid">
+          <div>
           <div className="eyebrow" style={{ color: 'var(--gold)' }}>United States · County-level open data</div>
           <h1>Every county in America, measured on the factors that matter.</h1>
           <p>Population, traffic deaths, wildfire risk, air pollution, jobs, income, health and more for all 3,144 counties. Pick a factor, then explore it on maps, pie charts and rankings.</p>
           <div style={{ maxWidth: 560, marginTop: 18 }}><CountySearch placeholder="Search a county or state, e.g. Cook County, IL" /></div>
           <div className="hero-actions">
             <Link className="btn gold" to="/explore">Open the factor explorer</Link>
+            <Link className="btn ghost" to="/story">Read the data story</Link>
             <Link className="btn ghost" to="/ai">See AI insights</Link>
             <Link className="btn ghost" to="/rankings">Top 10 rankings</Link>
           </div>
           <div className="hero-stats">
-            <div className="hero-stat"><b>{fmtNum(atlas.n)}</b><span>Counties and equivalents</span></div>
-            <div className="hero-stat"><b>{atlas.metrics.length}</b><span>Indicators tracked</span></div>
-            <div className="hero-stat"><b>20</b><span>Headline factors</span></div>
-            <div className="hero-stat"><b>{fmt(atlas.metricByKey.population, atlas.us.population, { compact: true })}</b><span>Residents covered</span></div>
-            <div className="hero-stat"><b>4</b><span>Federal and academic sources</span></div>
+            <div className="hero-stat"><b><CountUp to={atlas.n} /></b><span>Counties and equivalents</span></div>
+            <div className="hero-stat"><b><CountUp to={atlas.metrics.length} /></b><span>Indicators tracked</span></div>
+            <div className="hero-stat"><b><CountUp to={atlas.n * atlas.metrics.length} format={(v) => (v / 1000).toFixed(0) + 'K'} /></b><span>Data points</span></div>
+            <div className="hero-stat"><b><CountUp to={(atlas.us.population ?? 0) / 1e6} format={(v) => v.toFixed(1) + 'M'} /></b><span>Residents covered</span></div>
           </div>
+          </div>
+          <Link to={`/explore/${heroM.key}`} className="hero-map" aria-label={`Open ${heroM.label}`}>
+            <div className="hero-map-label"><span className="live-dot" /> Now showing: <b>{heroM.label}</b> <span className="muted-inv">({heroK + 1}/20)</span></div>
+            <div key={heroM.key} className="fade-in"><MiniMap metric={heroM.key} borderColor="#0b2a4a" /></div>
+          </Link>
         </div>
       </section>
 
@@ -62,7 +80,10 @@ export default function Home() {
             </div>
             <Link className="btn" to={`/explore/${metric}`}>Full dashboard for {m.label.toLowerCase()} →</Link>
           </div>
-          <div style={{ marginBottom: 14 }}><FactorChips value={metric} onChange={setMetric} /></div>
+          <div style={{ marginBottom: 14, display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <button className={`btn ${playing ? 'gold' : ''}`} style={{ whiteSpace: 'nowrap' }} onClick={() => setPlaying(!playing)}>{playing ? '❚❚ Pause tour' : '▶ Auto-play all 20'}</button>
+            <FactorChips value={metric} onChange={(k) => { setPlaying(false); setMetric(k); }} />
+          </div>
           <div className="grid g-map">
             <Panel title={m.label} subtitle={`${m.description} Source: ${m.source}.`}>
               <USMap metric={metric} />
@@ -153,6 +174,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <section className="section"><div className="container"><AuthorCard /></div></section>
     </>
   );
 }
