@@ -665,3 +665,7 @@ html.dark .cs-node b { color: #8cc4ff; }
 .ask-typing { display: inline-flex; gap: 4px; padding: 4px 0; } .ask-typing i { width: 7px; height: 7px; border-radius: 50%; background: #8a9bb3; animation: asktyp 1s infinite; } .ask-typing i:nth-child(2) { animation-delay: .15s; } .ask-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes asktyp { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 html.dark .ask-jax { background: #1d2a40; } html.dark .ask-follow button { background: #172741; color: var(--text); border-color: #2c4470; } html.dark .ask-map { background: #0f1a2d; }
+.ask-p { margin: 4px 0 6px; }
+.ask-zips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .ask-zips span { font-size: .74rem; font-weight: 700; background: #eef3fa; color: #1a4480; border-radius: 6px; padding: 2px 6px; }
+.ask-good li { color: #1a7f37; } .ask-bad li { color: #b42318; } .ask-good li span, .ask-bad li span { color: inherit; }
+html.dark .ask-zips span { background: #172741; color: var(--text); }

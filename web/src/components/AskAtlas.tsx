@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { countyLabel, useAtlas, type Atlas, type Val } from '../lib/data';
 import { fmt } from '../lib/format';
-import { loadPlaces, placeLabel, placePct, type Places } from '../lib/places';
+import { loadPlaces, placeGoodPct, placeLabel, placePct, type Places } from '../lib/places';
+import { goodPct } from '../lib/derived';
 import { areaValue, headlineKeys, levelMetrics, parseRef } from '../lib/areas';
 import { letter, stateGrades } from '../lib/grades';
 import { topCounties } from '../lib/charts';
@@ -12,12 +13,12 @@ import MiniMap from './MiniMap';
 
 interface Reply { body: ReactNode; follow?: string[] }
 interface Msg extends Reply { me?: boolean; typing?: boolean }
-interface Found { t: 'p' | 'c' | 's'; i: number; alts: number[] }
+interface Found { t: 'p' | 'c' | 's'; i: number; alts: number[]; city?: number }
 interface Topic { label: string; words: string[]; city: string[]; county: string[] }
 interface JaxZip { zip: string; city: string; n: number; med: number; sf_n: number; sf_med: number | null; homestead: number | null; sale_med: number | null; sale_n: number }
 interface Jax { parcels: number; zips: JaxZip[]; groups: Record<string, { n: number; med: number; sale_med: number; sale_n: number }> }
 
-const EXAMPLES = ['Where is Jacksonville?', 'House cost in Jacksonville', 'Compare Austin and Denver', 'Florida vs Texas', 'Most car accidents in Texas', 'Cheapest cities in Florida', 'Report card for Ohio', 'Where should I live?'];
+const EXAMPLES = ['Where is Jacksonville?', 'ZIP codes in Jacksonville', 'Are homes overpriced in Jacksonville?', 'Is Austin a good place to live?', 'Compare Austin and Denver', 'Florida vs Texas', 'Most car accidents in Texas', 'Cheapest cities in Florida', 'Report card for Ohio', 'Where should I live?'];
 
 const TOPICS: Topic[] = [
   { label: 'child care', words: ['child care', 'childcare', 'daycare', 'day care'], city: [], county: ['child_care_cost'] },
@@ -49,8 +50,8 @@ const TOPICS: Topic[] = [
   { label: 'diversity', words: ['diversity', 'diverse', 'race', 'racial', 'ethnic', 'ethnicity', 'hispanic', 'latino', 'asian', 'demographics'], city: ['diversity', 'hispanic', 'white', 'black', 'asian'], county: ['pct_white', 'pct_black', 'pct_hispanic', 'pct_asian'] },
   { label: 'population', words: ['population', 'people', 'residents', 'populous', 'populated', 'big', 'biggest', 'largest', 'large', 'size', 'crowded', 'dense', 'density', 'grow', 'growing', 'growth', 'fastest', 'live there', 'many'], city: ['population', 'growth', 'density'], county: ['population', 'density'] },
 ];
-const STOP = new Set('a an the is are was were be of in on at for to from and or with by about tell me show give what whats which who how much many does do did can could would should i my it its this that there their than vs versus please info information data stats statistics like near around city town place places county counties state states us usa america american united'.split(' '));
-const CMD = ['where', 'located', 'location', 'compare', 'versus', 'highest', 'lowest', 'most', 'least', 'fewest', 'best', 'worst', 'top', 'rank', 'ranking', 'rankings', 'report', 'card', 'grade', 'cities', 'counties', 'states', 'towns', 'smallest', 'greatest', 'better', 'worse', 'live'];
+const STOP = new Set('near nearby far distance miles capital capitals zip zips zipcode zipcodes code codes postal overrated overpriced overvalued good nice bad living move moving think you your worth buy buying market a an the is are was were be of in on at for to from and or with by about tell me show give what whats which who how much many does do did can could would should i my it its this that there their than vs versus please info information data stats statistics like near around city town place places county counties state states us usa america american united'.split(' '));
+const CMD = ['zipcode', 'zipcodes', 'capital', 'distance', 'nearby', 'overrated', 'overpriced', 'overvalued', 'where', 'located', 'location', 'compare', 'versus', 'highest', 'lowest', 'most', 'least', 'fewest', 'best', 'worst', 'top', 'rank', 'ranking', 'rankings', 'report', 'card', 'grade', 'cities', 'counties', 'states', 'towns', 'smallest', 'greatest', 'better', 'worse', 'live'];
 const VOCAB = new Set([...STOP, ...CMD, ...TOPICS.flatMap((t) => t.words.filter((w) => !w.includes(' ')))]);
 const FIXABLE = [...new Set([...CMD, ...TOPICS.flatMap((t) => t.words.filter((w) => !w.includes(' ') && w.length >= 4))])];
 const SUP = /\b(most|highest|top|largest|biggest|lowest|least|fewest|best|worst|cheapest|safest|richest|poorest|smallest|rank|ranking|rankings|greatest|expensive|affordable|dangerous|healthiest|cleanest|youngest|oldest|wealthiest|smartest|hottest|which)\b/;
@@ -128,7 +129,7 @@ function understand(a: Atlas, p: Places | null, q: string) {
     const qf = cl ? qualifier(i + n) : null;
     if (cl && qf && cityOf(cl, qf[0]).length) { const c = cityOf(cl, qf[0]); take(i, n); take(i + n, qf[1]); hits.push({ t: 'p', i: c[0], alts: cl.filter((x) => x !== c[0]), at: i }); continue; }
     const st = idx.state.get(ph);
-    if (st && nx !== 'city') { take(i, n); hits.push({ t: 's', i: a.stateList.indexOf(st), alts: [], at: i }); continue; }
+    if (st && nx !== 'city') { take(i, n); const big = cl?.[0]; hits.push({ t: 's', i: a.stateList.indexOf(st), alts: [], at: i, city: big != null && (p!.values.population[big] ?? 0) >= 100000 ? big : undefined }); continue; }
     if (cl) { take(i, n + (nx === 'city' ? 1 : 0)); hits.push({ t: 'p', i: cl[0], alts: cl.slice(1), at: i }); continue; }
     if (n <= 2 && !p) { const l = idx.county.get(ph + ' county'); if (l && (a.counties.values.population[l[0]] ?? 0) > 200000) { take(i, n); hits.push({ t: 'c', i: l[0], alts: [], at: i }); } }
   }
@@ -168,6 +169,13 @@ const usd = (v: number | null | undefined) => (v == null ? '—' : v >= 1e9 ? `$
 const rankIn = (vals: Val[], v: Val) => (v == null ? null : 1 + vals.filter((x) => x != null && x > v).length);
 const fmtLL = (lat: number, lon: number) => `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`;
 
+type Zips = Record<string, [number, number, number, string | null, string[]]>;
+let zipPromise: Promise<Zips | null> | null = null;
+const loadZips = (): Promise<Zips | null> => (zipPromise ||= fetch(`${import.meta.env.BASE_URL}data/zips.json`).then((r) => r.json()).catch(() => null));
+let monPromise: Promise<Record<string, Record<string, [number, number]>> | null> | null = null;
+const loadJaxMonth = (): Promise<Record<string, Record<string, [number, number]>> | null> => (monPromise ||= fetch(`${import.meta.env.BASE_URL}data/jax_month.json`).then((r) => r.json()).catch(() => null));
+const miles = (a1: number, o1: number, a2: number, o2: number) => { const r = Math.PI / 180; const h = Math.sin(((a2 - a1) * r) / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(((o2 - o1) * r) / 2) ** 2; return 2 * 3958.8 * Math.asin(Math.sqrt(h)); };
+const CAPITALS: Record<string, string> = { AL: 'Montgomery', AK: 'Juneau', AZ: 'Phoenix', AR: 'Little Rock', CA: 'Sacramento', CO: 'Denver', CT: 'Hartford', DE: 'Dover', FL: 'Tallahassee', GA: 'Atlanta', HI: 'Urban Honolulu', ID: 'Boise City', IL: 'Springfield', IN: 'Indianapolis', IA: 'Des Moines', KS: 'Topeka', KY: 'Frankfort', LA: 'Baton Rouge', ME: 'Augusta', MD: 'Annapolis', MA: 'Boston', MI: 'Lansing', MN: 'St. Paul', MS: 'Jackson', MO: 'Jefferson City', MT: 'Helena', NE: 'Lincoln', NV: 'Carson City', NH: 'Concord', NJ: 'Trenton', NM: 'Santa Fe', NY: 'Albany', NC: 'Raleigh', ND: 'Bismarck', OH: 'Columbus', OK: 'Oklahoma City', OR: 'Salem', PA: 'Harrisburg', RI: 'Providence', SC: 'Columbia', SD: 'Pierre', TN: 'Nashville', TX: 'Austin', UT: 'Salt Lake City', VT: 'Montpelier', VA: 'Richmond', WA: 'Olympia', WV: 'Charleston', WI: 'Madison', WY: 'Cheyenne' };
 let jaxPromise: Promise<Jax | null> | null = null;
 const loadJax = (): Promise<Jax | null> => (jaxPromise ||= fetch(`${import.meta.env.BASE_URL}data/jax.json`).then((r) => r.json()).catch(() => null));
 
@@ -201,18 +209,163 @@ async function answer(a: Atlas, topo: any, p: Places | null, q: string): Promise
   if (/^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening))\b/.test(s) && !F.length) return wrap(<>Hi! Ask me about any US city, county or state: where it is, home prices, jobs, crashes, pollution, health, or how two places compare.</>, ['Where is Jacksonville?', 'Florida vs Texas']);
   if (/^(thanks|thank you|thx|ty)\b/.test(s)) return wrap(<>You're welcome! Anything else you'd like to look up?</>);
   if (/^(help|what can you do|how does this work)/.test(s)) return wrap(<>I understand questions like these:<ul className="ask-list"><li>"Where is Boise?" or just "Boise"</li><li>"House cost in Jacksonville" or "rent in Austin"</li><li>"Compare Austin and Denver"</li><li>"Most car accidents in Texas" or "cheapest cities in Ohio"</li><li>"Report card for Ohio"</li></ul>Spelling mistakes are fine.</>, EXAMPLES.slice(0, 4));
-  if (/where should i live|best place(s)? (to|for me to) live|move to|find (me )?a place|where to live/.test(s)) return wrap(<>Try the matchmaker: rate what matters to you and it ranks 10,216 cities. <Link className="ask-link" to="/match">Open Find your place →</Link></>);
-  if (/\b(cost of living|moving|relocat|salary (in|to))\b/.test(s) && F.filter((f) => f.t === 'p').length >= 2) return wrap(<>The Moving calculator shows the salary you'd need to keep the same standard of living. <Link className="ask-link" to="/moving">Open the Moving calculator →</Link></>);
+  const cmpWord = /\b(vs|versus|compare|compared|comparison|against|difference|better)\b/.test(s);
+  const idx = getIndex(a, p);
+  const zipQ = /\b(zip|zips|zipcode|zipcodes|postal)\b/.test(s);
+  const whereQ = /\b(where|located|location|locate|which state|what state|which county|what county)\b/.test(s);
+  const asCity = (f: Found): Found => (f.t === 's' && f.city != null ? { t: 'p', i: f.city, alts: [] } : f);
+  const capitalOf = (st: string) => { const nm = CAPITALS[a.states[st].abbr]; const l = nm && p ? idx.city.get(norm(nm))?.filter((x) => p.geoid[x].startsWith(st)) : null; return l && l.length ? l[0] : -1; };
+  const llOf = (f: Found): [number, number] | null => {
+    if (f.t === 'p') return [p!.lat[f.i], p!.lon[f.i]];
+    if (f.t === 'c') { const la = a.counties.lat[f.i], lo = a.counties.lon[f.i]; return la != null && lo != null ? [la, lo] : null; }
+    const c = p ? capitalOf(a.stateList[f.i]) : -1; return c >= 0 ? [p!.lat[c], p!.lon[c]] : null;
+  };
 
-  // ZIP code (Duval only)
-  if (zip) {
-    const J = await loadJax(); const z = J?.zips.find((x) => x.zip === zip);
-    if (z) return wrap(<><b>ZIP {z.zip} ({z.city}, Duval County, FL)</b>{rows([['Parcels', z.n.toLocaleString()], ['Single-family homes', z.sf_n.toLocaleString()], ['Median single-family just value', usd(z.sf_med)], ['Median sale price, 2024–26', usd(z.sale_med), `${z.sale_n.toLocaleString()} sales`], ['Homestead share', z.homestead != null ? z.homestead + '%' : '—']])}<Link className="ask-link" to="/jacksonville">Open the Jacksonville property explorer →</Link></>, ['House cost in Jacksonville']);
-    if (!F.length) return wrap(<>I have ZIP-level property data only for Duval County (Jacksonville), FL. Try a city or county name instead.</>);
+  if (/\b(weather|temperature|forecast|time is it|news|sports|president|stocks?|restaurants?|hotels?|flights?)\b/.test(s)) return wrap(<>I answer from the atlas's official public data: people, housing, jobs, safety, health, environment and disasters for every US city, county and state. I can't look up live information like weather, news or businesses.{F.length ? <> Here's <Link to={linkOf(F[0])}>{nameOf(F[0])}</Link>'s profile instead.</> : null}</>, F.length ? [`Tell me about ${nameOf(F[0])}`] : ['Where is Jacksonville?']);
+  if (/\bnear me\b/.test(s) && !F.length) return wrap(<>Use the <b>Near me</b> button next to the search box at the top of the page. It finds your nearest city and opens its profile.</>);
+
+  // state capitals
+  if (/\bcapitals?\b/.test(s)) {
+    const st = F.length ? stOf(F[0]) : null;
+    if (st && st !== '11' && p) {
+      const c = capitalOf(st), S = a.states[st], nm = CAPITALS[S.abbr];
+      return wrap(<>The capital of <b>{S.name}</b> is <b>{c >= 0 ? <Link to={`/city/${p.geoid[c]}`}>{nm}</Link> : nm}</b>{c >= 0 && p.values.population[c] != null && <>, a city of {p.values.population[c]!.toLocaleString()} people</>}.{F[0].t === 'p' && (F[0].i === c ? <> So yes, {nameOf(F[0])} is the capital.</> : <> {nameOf(F[0])} is not the capital.</>)}</>, c >= 0 ? [`Where is ${placeLabel(p, c, abbr)}?`, `Tell me about ${placeLabel(p, c, abbr)}`] : []);
+    }
+    return wrap(<>The capital of the United States is <Link to="/city/1150000">Washington, DC</Link>. Ask about a state too, like "capital of Texas".</>, ['Capital of Florida', 'Capital of California']);
   }
 
+  // distance
+  if (/\b(how far|distance|miles|kilometers|km|drive)\b/.test(s) && F.length >= 2) {
+    const x = asCity(F[0]), y = asCity(F[1]), A = llOf(x), B = llOf(y);
+    if (A && B) { const mi = miles(A[0], A[1], B[0], B[1]); return wrap(<><b>{nameOf(x)}</b> and <b>{nameOf(y)}</b> are about <b>{Math.round(mi).toLocaleString()} miles</b> ({Math.round(mi * 1.609).toLocaleString()} km) apart in a straight line. Road distance is longer.</>, [`Compare ${nameOf(x)} and ${nameOf(y)}`]); }
+  }
+
+  // counts of counties / cities
+  if (/\bhow many\b/.test(s) && /\b(counties|county|parishes|cities|city|towns|town|places)\b/.test(s) && !zipQ) {
+    if (F.length && F[0].t === 'c' && p) { const n = p.county.filter((c) => c === a.counties.fips[F[0].i]).length; return wrap(<><b>{nameOf(F[0])}</b> has {n} cities and towns with 2,500+ residents in the atlas.</>, [`ZIP codes in ${nameOf(F[0])}`]); }
+    const st = F.length ? stOf(F[0]) : null;
+    const nCity = p ? p.geoid.filter((g) => !st || g.startsWith(st)).length : 10216;
+    const nC = st ? a.stateOf.filter((x) => x === st).length : a.n;
+    return wrap(<>{st ? <b>{a.states[st].name}</b> : 'The United States'} has <b>{nC.toLocaleString()}</b> counties or county-equivalents and <b>{nCity.toLocaleString()}</b> cities and towns with 2,500+ residents.</>, st ? [`Largest cities in ${a.states[st].name}`, `Where is ${a.states[st].name}?`] : ['Largest cities in Texas']);
+  }
+
+  // a single ZIP code
+  if (zip) {
+    const [J, Z] = await Promise.all([loadJax(), loadZips()]);
+    const jz = J?.zips.find((x) => x.zip === zip), z = Z?.[zip];
+    if (z || jz) {
+      const pl = (z?.[4] || []).map((g) => p?.index[g]).filter((i): i is number => i !== undefined);
+      const ci = z?.[3] ? a.index[z[3]] : undefined;
+      const f: Found | null = pl.length ? { t: 'p', i: pl[0], alts: [] } : ci !== undefined ? { t: 'c', i: ci, alts: [] } : null;
+      return wrap(<><b>ZIP {zip}</b> is in {pl.length ? pl.slice(0, 4).map((i, k) => <span key={i}>{k ? ', ' : ''}<Link to={`/city/${p!.geoid[i]}`}>{placeLabel(p!, i, abbr)}</Link></span>) : jz ? `${jz.city}, FL` : 'an area outside any city'}{ci !== undefined && <> ({countyLabel(a, ci)})</>}{z && <>, centered at {fmtLL(z[0], z[1])} and covering {z[2]} sq mi of land</>}.
+        {jz && <div className="ask-jax"><b>Duval County Property Appraiser data</b>{rows([['Parcels', jz.n.toLocaleString()], ['Single-family homes', jz.sf_n.toLocaleString()], ['Median single-family just value', usd(jz.sf_med)], ['Median sale price, 2024–26', usd(jz.sale_med), `${jz.sale_n.toLocaleString()} sales`], ['Homestead share', jz.homestead != null ? jz.homestead + '%' : '—']])}<Link className="ask-link" to="/jacksonville">Open the Jacksonville property explorer →</Link></div>}
+        {f && <LocMap a={a} topo={topo} p={p} f={f} />}</>, f ? [`ZIP codes in ${nameOf(f)}`, `Tell me about ${nameOf(f)}`] : []);
+    }
+    return wrap(<>I couldn't find ZIP {zip}. It may be a PO-box-only or business ZIP, which the Census doesn't map.</>);
+  }
+
+  // all ZIP codes in a place
+  if (zipQ && F.length) {
+    const f = asCity(F[0]);
+    const [Z, J] = await Promise.all([loadZips(), isJax(f) && f.t !== 's' ? loadJax() : Promise.resolve(null)]);
+    if (Z) {
+      const keys = Object.keys(Z);
+      const list = f.t === 'p' ? keys.filter((z) => Z[z][4].includes(p!.geoid[f.i])) : f.t === 'c' ? keys.filter((z) => Z[z][3] === a.counties.fips[f.i]) : keys.filter((z) => Z[z][3]?.startsWith(a.stateList[f.i]));
+      const jx = J ? [...J.zips].filter((x) => x.sf_med != null && x.sf_n >= 200).sort((x, y) => y.sf_med! - x.sf_med!) : [];
+      const zl = (xs: JaxZip[]) => xs.map((x) => `${x.zip} ${x.city} (${usd(x.sf_med)})`).join(', ');
+      return wrap(<><b>{nameOf(f)}</b> has <b>{list.length.toLocaleString()} ZIP codes</b>{f.t === 'p' ? ' that overlap the city' : ''}{f.t === 's' ? <>. That's too many to list here; ask about a city or county.</> : ':'}
+        {f.t !== 's' && <div className="ask-zips">{list.slice(0, 120).map((z) => <span key={z}>{z}</span>)}{list.length > 120 && <span>+{list.length - 120} more</span>}</div>}
+        {J && <div className="ask-jax"><b>The Duval County Property Appraiser covers {J.zips.length} ZIP codes.</b> Highest median home value: {zl(jx.slice(0, 3))}. Lowest: {zl(jx.slice(-3).reverse())}. <Link className="ask-link" to="/jacksonville">See every ZIP in the property explorer →</Link></div>}
+        <div className="ask-sub">Source: Census 2020 ZIP Code Tabulation Areas. PO-box-only ZIPs aren't mapped.</div></>, list.slice(0, 3).map((z) => `ZIP ${z}`));
+    }
+  }
+
+  // "New York", "Washington": both a big city and a state
+  if (F.length === 1 && F[0].t === 's' && F[0].city != null && p && (whereQ || (!topic && !SUP.test(s))) && !/\b(grade|report card|score)\b/.test(s)) {
+    const c = F[0].city, st = a.stateList[F[0].i], S = a.states[st], cf: Found = { t: 'p', i: c, alts: [] }, ci = cntOf(cf), cap = capitalOf(st), pop = p.values.population[c];
+    return wrap(<>"{S.name}" can mean two places:
+      <p className="ask-p"><b>{placeLabel(p, c, abbr)}</b>, the city, is {p.geoid[c] === '3651000' ? <>spread across five counties (its five boroughs), in {S.name} State,</> : p.geoid[c].slice(0, 2) !== st ? <>a separate place, the District of Columbia, not part of {S.name} State. It sits</> : <>in {ci >= 0 ? <Link to={`/county/${a.counties.fips[ci]}`}>{countyLabel(a, ci).split(',')[0]}</Link> : 'its county'}, {S.name} State,</>} at {fmtLL(p.lat[c], p.lon[c])}.{pop != null && <> It has {pop.toLocaleString()} people, #{rankIn(p.values.population, pop)} of US cities.</>}</p>
+      <p className="ask-p"><b>{S.name} State</b> is in the {S.region} region, with {a.stateOf.filter((x) => x === st).length} counties and {fmt(a.metricByKey.population, S.values.population)} people.{cap >= 0 && <> Its capital is {placeLabel(p, cap, abbr).split(',')[0]}.</>}</p>
+      <LocMap a={a} topo={topo} p={p} f={cf} />
+      <Link className="ask-link" to={`/city/${p.geoid[c]}`}>City profile →</Link> · <Link className="ask-link" to={`/state/${st}`}>State profile →</Link></>, [`Tell me about ${placeLabel(p, c, abbr)}`, `ZIP codes in ${placeLabel(p, c, abbr)}`, `Report card for ${S.name}`]);
+  }
+
+  // nearby cities
+  if (/\b(near|nearby|close to|closest|around|next to|neighbou?ring|surrounding|close by)\b/.test(s) && F.length === 1 && p && !topic) {
+    const f = asCity(F[0]), o = llOf(f);
+    if (o) {
+      const l = p.geoid.map((_, i) => i).filter((i) => (p.values.population[i] ?? 0) >= 10000 && !(f.t === 'p' && i === f.i)).map((i) => [i, miles(o[0], o[1], p.lat[i], p.lon[i])] as [number, number]).sort((x, y) => x[1] - y[1]).slice(0, 8);
+      return wrap(<><b>Cities near {nameOf(f)}</b> <small className="ask-sub">10K+ residents, straight-line distance</small><ol className="ask-list">{l.map(([i, d]) => <li key={i}><Link to={`/city/${p.geoid[i]}`}>{placeLabel(p, i, abbr)}</Link> <span>{Math.round(d)} mi</span></li>)}</ol></>, l.slice(0, 2).map(([i]) => `${nameOf(f)} vs ${placeLabel(p, i, abbr)}`));
+    }
+  }
+
+  // are homes overpriced?
+  const OPIN = /\b(overrated|over rated|overpriced|over priced|overvalued|undervalued|bubble|worth (it|buying)|good time to buy|good investment|too expensive|fair(ly)? priced|reasonable|affordable|expensive|cheap|drop|fall|crash|going (up|down)|buy or rent|rent or buy|should i buy)\b/;
+  if (F.length && p && OPIN.test(s) && (topic?.label === 'housing' || topic?.label === 'rent' || /\b(price|prices|home|homes|house|houses|housing|real estate|market|buy|rent)\b/.test(s)) && !(SUP.test(s) && F.every((f) => f.t === 's'))) {
+    const f = asCity(F[0]);
+    const hv = p.values.home_value, inc = p.values.income, rent = p.values.rent;
+    const med = (l: number[], fn: (i: number) => number | null) => { const v = l.map(fn).filter((x): x is number => x != null && Number.isFinite(x)).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+    const pti = (i: number) => (hv[i] != null && inc[i] ? hv[i]! / inc[i]! : null);
+    const ptr = (i: number) => (hv[i] != null && rent[i] ? hv[i]! / (rent[i]! * 12) : null);
+    const pick = (st?: string, cf?: string, min = 10000) => p.geoid.map((_, i) => i).filter((i) => (p.values.population[i] ?? 0) >= min && (!st || p.geoid[i].startsWith(st)) && (!cf || p.county[i] === cf));
+    const st = stOf(f), us = pick(), stl = pick(st);
+    const mine = f.t === 'p' ? [f.i] : pick(f.t === 's' ? st : undefined, f.t === 'c' ? a.counties.fips[f.i] : undefined, 2500);
+    const who = f.t === 'p' ? nameOf(f) : `the typical city in ${nameOf(f)}`;
+    const mP = med(mine, pti), mR = med(mine, ptr), uP = med(us, pti)!, uR = med(us, ptr)!, sP = med(stl, pti);
+    if (mP != null) {
+      const rel = mP / uP, pctl = Math.round(100 * us.filter((i) => (pti(i) ?? Infinity) < mP).length / us.length);
+      const verdict = rel >= 1.3 ? 'Yes, by the numbers homes look expensive for local incomes.' : rel >= 1.1 ? 'Somewhat. Homes cost a bit more relative to incomes than in the typical US city.' : rel > 0.9 ? 'Not really. Prices are about in line with local incomes, close to the US norm.' : 'No. Homes look like good value for local incomes compared with most US cities.';
+      let pulse: ReactNode = null;
+      if (isJax(F[0]) && F[0].t !== 's') {
+        const M = await loadJaxMonth(); const d = M?.['Single-family'];
+        if (d) {
+          const ms = Object.keys(d).sort().slice(0, -2);
+          const roll = ms.map((_, i) => { const xs = ms.slice(Math.max(0, i - 2), i + 1).map((m) => d[m][1]).filter((v) => v != null); return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : 0; });
+          const r0 = roll[roll.length - 1], r1 = roll[roll.length - 13], pk = Math.max(...roll), yoy = r1 ? (100 * (r0 - r1)) / r1 : 0;
+          pulse = <div className="ask-jax"><b>Jacksonville market trend (Duval Property Appraiser sales)</b> The single-family median sale price is {usd(Math.round(r0))} (3-month average), {yoy >= 0 ? 'up' : 'down'} {Math.abs(yoy).toFixed(1)}% from a year earlier and {Math.round((100 * (pk - r0)) / pk)}% below its {usd(Math.round(pk))} peak since 2015. {yoy < 0 ? 'Prices are cooling, not running hot.' : 'Prices are still rising.'} <Link className="ask-link" to="/jacksonville">Open the market pulse →</Link></div>;
+        }
+      }
+      return wrap(<><b>Are homes overpriced in {nameOf(f)}?</b><p className="ask-p">{verdict}</p>
+        {rows([['Median home value', f.t === 'p' ? fmt(pm('home_value') as any, hv[f.i], { compact: true }) : usd(med(mine, (i) => hv[i]))], ['Median household income', f.t === 'p' ? fmt(pm('income') as any, inc[f.i], { compact: true }) : usd(med(mine, (i) => inc[i]))], ['Price-to-income ratio', `${mP.toFixed(1)}×`, `US cities ${uP.toFixed(1)}× · ${a.states[st].name} ${sP?.toFixed(1)}× · pricier than ${pctl}% of US cities`], ['Price-to-rent ratio', mR != null ? `${mR.toFixed(1)} yrs` : '—', `years of rent to equal the price · US ${uR.toFixed(1)}`]])}
+        {mR != null && <p className="ask-p">{mR > uR * 1.15 ? 'Renting is relatively cheap here compared with buying.' : mR < uR * 0.85 ? 'Buying is relatively cheap here compared with renting.' : 'Renting and buying are priced about as they are nationally.'}</p>}
+        {pulse}
+        <div className="ask-sub">Based on Census ACS 2019–2023 medians for cities of 10K+. A data comparison, not financial advice.</div></>, [`Rent in ${nameOf(f)}`, `Is ${nameOf(f)} a good place to live?`]);
+    }
+  }
+
+  // pros and cons
+  const LIVEQ = /\b(good place|good to live|nice place|place to live|worth (moving|living)|pros|cons|strengths?|weakness(es)?|like living|should i (move|live)|good (city|town|county|state)|nice (city|town)|bad (city|place)|quality of life|livable|liveable|good for (families|retirees|retirement|young|students)|known for|best things|worst things|safe to live|is it (good|nice|bad|safe))\b/;
+  if (F.length && LIVEQ.test(s) && !cmpWord) {
+    const f = asCity(F[0]);
+    type It = { label: string; gp: number; v: string };
+    const its: It[] = [];
+    if (f.t === 'p' && p) {
+      for (const m of p.metrics) { if (m.higherIsBetter == null) continue; const v = p.values[m.key][f.i]; if (v == null) continue; its.push({ label: m.label, gp: placeGoodPct(p, m.key, v), v: fmt(m as any, v, { compact: true }) }); }
+      const ci = cntOf(f);
+      if (ci >= 0) for (const k of ['crash_deaths', 'homicides', 'pm25', 'life_expectancy', 'hazard_risk', 'job_growth']) { const m = cm(k), v = a.counties.values[k]?.[ci]; if (m && v != null) its.push({ label: `${m.label} (county)`, gp: goodPct(a, k, v), v: fmt(m, v, { compact: true }) }); }
+    } else if (f.t === 'c') {
+      for (const m of a.metrics) { if (m.higherIsBetter == null) continue; const v = a.counties.values[m.key][f.i]; if (v == null) continue; its.push({ label: m.label, gp: goodPct(a, m.key, v), v: fmt(m, v, { compact: true }) }); }
+    } else {
+      const st = a.stateList[f.i];
+      for (const m of a.metrics) { if (m.higherIsBetter == null) continue; const v = a.states[st].values[m.key]; if (v == null) continue; const all = a.stateList.map((x) => a.states[x].values[m.key]).filter((x): x is number => x != null); const below = all.filter((x) => (m.higherIsBetter ? x < v : x > v)).length; its.push({ label: m.label, gp: (100 * below) / Math.max(1, all.length - 1), v: fmt(m, v, { compact: true }) }); }
+    }
+    if (its.length) {
+      its.sort((x, y) => y.gp - x.gp);
+      const avg = its.reduce((t, x) => t + x.gp, 0) / its.length;
+      const tone = avg >= 60 ? 'scores well overall' : avg >= 45 ? 'is about average overall' : 'trails most places overall';
+      const peer = f.t === 'p' ? 'US cities' : f.t === 'c' ? 'US counties' : 'states';
+      const li = (x: It) => <li key={x.label}>{x.label} <span>{x.v}</span></li>;
+      return wrap(<><b>Is {nameOf(f)} a good place to live?</b><p className="ask-p">On the {its.length} measures where better is clear, {nameOf(f)} {tone}: it does better than {Math.round(avg)}% of {peer} on average. It depends on what matters to you:</p>
+        <div className="ask-sub">Strengths</div><ol className="ask-list ask-good">{its.slice(0, 4).map(li)}</ol>
+        <div className="ask-sub">Weak spots</div><ol className="ask-list ask-bad">{its.slice(-4).reverse().map(li)}</ol>
+        <Link className="ask-link" to="/match">Rank places by what matters to you →</Link></>, [`House cost in ${nameOf(f)}`, `Where is ${nameOf(f)}?`, `Cities near ${nameOf(f)}`]);
+    }
+  }
+
+  if (!F.length && /where should i live|best place(s)? (to|for me to) live|move to|find (me )?a place|where to live/.test(s)) return wrap(<>Try the matchmaker: rate what matters to you and it ranks 10,216 cities. <Link className="ask-link" to="/match">Open Find your place →</Link></>);
+  if (/\b(cost of living|moving|relocat|salary (in|to))\b/.test(s) && F.filter((f) => f.t === 'p').length >= 2) return wrap(<>The Moving calculator shows the salary you'd need to keep the same standard of living. <Link className="ask-link" to="/moving">Open the Moving calculator →</Link></>);
+
   // compare
-  const cmpWord = /\b(vs|versus|compare|compared|comparison|against|difference|better)\b/.test(s);
   if (F.length >= 2 && (cmpWord || /\b(and|or|with)\b/.test(s))) {
     let [x, y] = F;
     if (x.t !== y.t) {
@@ -254,7 +407,7 @@ async function answer(a: Atlas, topo: any, p: Places | null, q: string): Promise
     const altChips = f.alts.slice(0, 4).map((x) => `Where is ${f.t === 'p' ? placeLabel(p!, x, abbr) : countyLabel(a, x)}?`);
     if (f.t === 'p') {
       const ci = cntOf(f), pop = p!.values.population[f.i];
-      return wrap(<><b>{nameOf(f)}</b> is a city in {ci >= 0 ? <Link to={`/county/${a.counties.fips[ci]}`}>{countyLabel(a, ci).split(',')[0]}</Link> : 'its county'}, <Link to={`/state/${st}`}>{S.name}</Link>, in the {S.region} region of the United States, at {fmtLL(p!.lat[f.i], p!.lon[f.i])}.
+      return wrap(<><b>{nameOf(f)}</b> is a city {p!.geoid[f.i] === '3651000' ? 'spread across five counties (its five boroughs)' : <>in {ci >= 0 ? <Link to={`/county/${a.counties.fips[ci]}`}>{countyLabel(a, ci).split(',')[0]}</Link> : 'its county'}</>}, <Link to={`/state/${st}`}>{S.name}</Link>, in the {S.region} region of the United States, at {fmtLL(p!.lat[f.i], p!.lon[f.i])}.
         {pop != null && <> About {pop.toLocaleString()} people live there, #{rankIn(p!.values.population, pop)} of {p!.n.toLocaleString()} US cities by population.</>}
         <LocMap a={a} topo={topo} p={p} f={f} />
         <Link className="ask-link" to={linkOf(f)}>Open the city profile →</Link>{isJax(f) && <> · <Link className="ask-link" to="/jacksonville">Property explorer →</Link></>}
@@ -326,7 +479,7 @@ async function answer(a: Atlas, topo: any, p: Places | null, q: string): Promise
       const kr = ci >= 0 ? cntK.slice(0, 3).map((k): [string, ReactNode, string?] => { const v = a.counties.values[k][ci]; const r = rankIn(a.counties.values[k], v); return [cm(k).label, fmt(cm(k), v, { compact: true }), r ? `#${r.toLocaleString()} of ${a.n.toLocaleString()} counties` : undefined]; }) : [];
       const jb = await jaxBits();
       return wrap(<>
-        <b>{name}</b>{topic ? <>: {topic.label}</> : <> <small className="ask-sub">city in {ci >= 0 ? countyLabel(a, ci).split(',')[0] + ', ' : ''}{a.states[stOf(f)].name}</small></>}
+        {topic ? <><b>{name}</b>: {topic.label}</> : <p className="ask-p"><b>{name}</b> is a city in {p!.geoid[f.i] === '3651000' ? 'five counties (boroughs), ' : ci >= 0 ? countyLabel(a, ci).split(',')[0] + ', ' : ''}{a.states[stOf(f)].name}{p!.values.population[f.i] != null && <>, home to {p!.values.population[f.i]!.toLocaleString()} people</>}.</p>}
         {cr.length > 0 && rows(cr)}
         {kr.length > 0 && <>{cr.length ? <div className="ask-sub">{countyLabel(a, ci)} (county data):</div> : <div className="ask-sub">This is tracked by county, so here is {countyLabel(a, ci)}:</div>}{rows(kr)}</>}
         {jb}
