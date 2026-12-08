@@ -15,6 +15,7 @@ import Chart from '../components/Chart';
 import Panel, { Kpi } from '../components/Panel';
 import { FactorChips, slug } from '../components/Pickers';
 import CountySearch from '../components/CountySearch';
+import HomeAI from '../components/HomeAI';
 import { pieOption, regionPie, tierPie, topCounties } from '../lib/charts';
 import { PALETTE } from '../lib/colors';
 
@@ -54,11 +55,13 @@ export default function Home() {
         <div className="container hero-grid">
           <div>
           <div className="eyebrow" style={{ color: 'var(--gold)' }}>United States · County-level open data</div>
+          <HomeAI />
           <h1>Every county in America, measured on the factors that matter.</h1>
           <p>Population, traffic deaths, wildfire risk, air pollution, jobs, income, health and more for all 3,144 counties. Pick a factor, then explore it on maps, pie charts and rankings.</p>
-          <div style={{ maxWidth: 560, marginTop: 18 }}><CountySearch placeholder="Search a county or state, e.g. Cook County, IL" /></div>
+          <div style={{ maxWidth: 560, marginTop: 14 }}><CountySearch placeholder="Search a county or state, e.g. Cook County, IL" /></div>
           <div className="hero-actions">
-            <Link className="btn gold" to="/explore">Open the factor explorer</Link>
+            <Link className="btn gold" to="/ask">✦ Open Atlas AI</Link>
+            <Link className="btn ghost" to="/explore">Open the factor explorer</Link>
             <Link className="btn ghost" to="/present">▶ Presentation mode</Link>
             <Link className="btn ghost" to="/match">Where should I live?</Link>
             <Link className="btn ghost" to="/compare">Compare two places ⚔</Link>

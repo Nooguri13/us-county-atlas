@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import AskAI from './pages/AskAI';
 import type { Topology } from 'topojson-specification';
 import { AtlasContext, prepare, type AtlasCtx, type RawAtlas } from './lib/data';
 import Layout, { Logo } from './components/Layout';
@@ -58,6 +59,7 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="ask" element={<AskAI />} />
             <Route path="explore" element={<Explore />} />
             <Route path="explore/:metric" element={<Explore />} />
             <Route path="rankings" element={<Rankings />} />

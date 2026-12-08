@@ -7,6 +7,7 @@ import Palette from './Palette';
 import { toggleTheme, useDark } from '../lib/theme';
 
 const NAV = [
+  { to: '/ask', label: '✦ Ask AI' },
   { to: '/', label: 'Home', end: true },
   { to: '/match', label: 'Find your place' },
   { to: '/story', label: 'Data story' },

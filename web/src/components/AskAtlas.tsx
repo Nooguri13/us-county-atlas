@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import Chart from './Chart';
+import { useSeries, fmtTS } from '../lib/timeseries';
 import { countyLabel, useAtlas, type Atlas, type Val } from '../lib/data';
 import { fmt } from '../lib/format';
 import { loadPlaces, placeGoodPct, placeLabel, placePct, type Places } from '../lib/places';
@@ -11,14 +13,14 @@ import { cityTopoXY } from '../lib/project';
 import { parse } from '../pages/AIInsights';
 import MiniMap from './MiniMap';
 
-interface Reply { body: ReactNode; follow?: string[] }
-interface Msg extends Reply { me?: boolean; typing?: boolean }
+export interface Reply { body: ReactNode; follow?: string[]; trace?: string[]; q?: string }
+export interface Msg extends Reply { me?: boolean; typing?: boolean }
 interface Found { t: 'p' | 'c' | 's'; i: number; alts: number[]; city?: number }
 interface Topic { label: string; words: string[]; city: string[]; county: string[] }
 interface JaxZip { zip: string; city: string; n: number; med: number; sf_n: number; sf_med: number | null; homestead: number | null; sale_med: number | null; sale_n: number }
 interface Jax { parcels: number; zips: JaxZip[]; groups: Record<string, { n: number; med: number; sale_med: number; sale_n: number }> }
 
-const EXAMPLES = ['Where is Jacksonville?', 'ZIP codes in Jacksonville', 'Are homes overpriced in Jacksonville?', 'Is Austin a good place to live?', 'Compare Austin and Denver', 'Florida vs Texas', 'Most car accidents in Texas', 'Cheapest cities in Florida', 'Report card for Ohio', 'Where should I live?'];
+export const EXAMPLES = ['Where is Jacksonville?', 'ZIP codes in Jacksonville', 'Are homes overpriced in Jacksonville?', 'Is Austin a good place to live?', 'Compare Austin and Denver', 'Florida vs Texas', 'Most car accidents in Texas', 'Cheapest cities in Florida', 'Report card for Ohio', 'Where should I live?'];
 
 const TOPICS: Topic[] = [
   { label: 'child care', words: ['child care', 'childcare', 'daycare', 'day care'], city: [], county: ['child_care_cost'] },
@@ -202,7 +204,14 @@ async function answer(a: Atlas, topo: any, p: Places | null, q: string): Promise
   const cntOf = (f: Found) => (f.t === 'c' ? f.i : f.t === 'p' && p!.county[f.i] ? a.index[p!.county[f.i]!] ?? -1 : -1);
   const isJax = (f: Found) => cntOf(f) === a.index['12031'] || (f.t === 'p' && p!.geoid[f.i] === '1235000');
   const note = fixed.length ? <div className="ask-fix">Reading that as: {fixed.map((x) => x.split('→')[1]).join(', ')}</div> : null;
-  const wrap = (body: ReactNode, follow?: string[]): Reply => ({ body: <>{note}{body}</>, follow });
+  const trace = [
+    fixed.length ? `Fixed spelling: ${fixed.join(', ')}` : '',
+    F.length ? `Found ${F.slice(0, 2).map((f) => `${nameOf(f)} (${f.t === 's' ? 'state' : f.t === 'c' ? 'county' : 'city'})`).join(' and ')}` : zip ? `Found ZIP code ${zip}` : 'No specific place mentioned',
+    topic ? `Topic: ${topic.label}` : '',
+    `Searched ${F.some((f) => f.t === 'p') || !F.length ? '10,216 cities, ' : ''}3,144 counties and 51 states`,
+  ].filter(Boolean);
+  const trendFor = F.length === 1 && !topic && !zip ? (F[0].t === 's' && F[0].city == null ? { st: a.stateList[F[0].i], label: a.states[a.stateList[F[0].i]].name } : cntOf(F[0]) >= 0 ? { ci: cntOf(F[0]), label: countyLabel(a, cntOf(F[0])) } : null) : null;
+  const wrap = (body: ReactNode, follow?: string[]): Reply => ({ body: <>{note}{body}{trendFor && <PopTrend a={a} {...trendFor} />}</>, follow, trace, q: raw });
   const cm = (key: string) => a.metricByKey[key];
   const pm = (key: string) => p?.metricByKey[key];
 
@@ -354,7 +363,7 @@ async function answer(a: Atlas, topo: any, p: Places | null, q: string): Promise
       const avg = its.reduce((t, x) => t + x.gp, 0) / its.length;
       const tone = avg >= 60 ? 'scores well overall' : avg >= 45 ? 'is about average overall' : 'trails most places overall';
       const peer = f.t === 'p' ? 'US cities' : f.t === 'c' ? 'US counties' : 'states';
-      const li = (x: It) => <li key={x.label}>{x.label} <span>{x.v}</span></li>;
+      const li = (x: It) => <li key={x.label}>{x.label} <span>{x.v} · better than {Math.round(x.gp)}%</span></li>;
       return wrap(<><b>Is {nameOf(f)} a good place to live?</b><p className="ask-p">On the {its.length} measures where better is clear, {nameOf(f)} {tone}: it does better than {Math.round(avg)}% of {peer} on average. It depends on what matters to you:</p>
         <div className="ask-sub">Strengths</div><ol className="ask-list ask-good">{its.slice(0, 4).map(li)}</ol>
         <div className="ask-sub">Weak spots</div><ol className="ask-list ask-bad">{its.slice(-4).reverse().map(li)}</ol>
@@ -515,30 +524,61 @@ async function answer(a: Atlas, topo: any, p: Places | null, q: string): Promise
   return wrap(<>I couldn't match a place or topic in "{raw}". I know every US state, all {a.n.toLocaleString()} counties and {p ? p.n.toLocaleString() : '10,216'} cities and towns, plus topics like home prices, rent, jobs, crashes, crime, pollution, disasters and health. Try one of these:</>, ['Where is Jacksonville?', 'Rent in Austin', 'Most car accidents in Texas', 'Safest counties in Florida']);
 }
 
-export default function AskAtlas() {
+function PopTrend({ a, ci, st, label }: { a: Atlas; ci?: number; st?: string; label: string }) {
+  const S = useSeries('population');
+  if (!S) return null;
+  const v = st ? S.states[st] : ci != null ? S.counties[ci] : null;
+  if (!v) return null;
+  const pts = S.years.map((y, k) => [y, v[k]] as [number, number | null]).filter((x) => x[1] != null) as [number, number][];
+  if (pts.length < 5) return null;
+  const f = pts[0], l = pts[pts.length - 1], ch = (100 * (l[1] - f[1])) / f[1];
+  return <div className="ask-trend"><div className="ask-sub">Population of {label}, {f[0]}–{l[0]}: {fmtTS(S, f[1], true)} → <b>{fmtTS(S, l[1], true)}</b> ({ch >= 0 ? '+' : ''}{ch.toFixed(0)}%)</div>
+    <Chart height={90} option={{ grid: { left: 4, right: 4, top: 6, bottom: 4 }, xAxis: { type: 'value', show: false, min: f[0], max: l[0] }, yAxis: { type: 'value', show: false, scale: true }, tooltip: { trigger: 'axis', valueFormatter: (x: any) => fmtTS(S, x, true) }, series: [{ type: 'line', data: pts, showSymbol: false, smooth: true, lineStyle: { width: 2, color: '#1a4480' }, areaStyle: { color: 'rgba(26,68,128,.15)' } }] }} /></div>;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export function useChat(greeting: ReactNode, stepMs = 0) {
   const { atlas, topo } = useAtlas();
+  const [msgs, setMsgs] = useState<Msg[]>(greeting ? [{ body: greeting, follow: EXAMPLES.slice(0, 3) }] : []);
+  const [busy, setBusy] = useState(false);
+  const ask = async (text: string) => {
+    if (!text.trim()) return;
+    setBusy(true);
+    setMsgs((m) => [...m, { me: true, body: text }, { typing: true, body: null }]);
+    const [p] = await Promise.all([loadPlaces().catch(() => null), sleep(300)]);
+    let r: Reply;
+    try { r = await answer(atlas, topo, p, text); } catch { r = { body: <>Sorry, something went wrong answering that. Try rephrasing it.</> }; }
+    if (stepMs && r.trace) { setMsgs((m) => [...m.filter((x) => !x.typing), { typing: true, body: null, trace: r.trace }]); await sleep(stepMs * r.trace.length + 250); }
+    setMsgs((m) => [...m.filter((x) => !x.typing), r]);
+    setBusy(false);
+  };
+  return { msgs, ask, busy, reset: () => setMsgs([]) };
+}
+
+export function speak(el: HTMLElement | null) {
+  if (!el || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(el.innerText.replace(/[→←]/g, '').replace(/\s+/g, ' ').slice(0, 1200));
+  u.rate = 1.03; window.speechSynthesis.speak(u);
+}
+
+export default function AskAtlas() {
+  const loc = useLocation();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const [msgs, setMsgs] = useState<Msg[]>([{ body: <>Hi! I'm the Atlas assistant. Ask about any US city, county or state: where it is, what homes cost, jobs, crashes, pollution, health, or how two places compare. Typos are fine.</>, follow: EXAMPLES.slice(0, 3) }]);
+  const { msgs, ask: ask0 } = useChat(<>Hi! I'm the Atlas AI. Ask about any US city, county, state or ZIP: where it is, what homes cost, jobs, crashes, pollution, health, or how two places compare. Typos are fine.</>);
   const [places, setPlaces] = useState<Places | null>(null);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open) loadPlaces().then(setPlaces); }, [open]);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, open]);
-  const ask = async (text: string) => {
-    if (!text.trim()) return;
-    setQ('');
-    setMsgs((m) => [...m, { me: true, body: text }, { typing: true, body: null }]);
-    const [p] = await Promise.all([loadPlaces().catch(() => null), new Promise((r) => setTimeout(r, 350))]);
-    let r: Reply;
-    try { r = await answer(atlas, topo, p, text); } catch { r = { body: <>Sorry, something went wrong answering that. Try rephrasing it.</> }; }
-    setMsgs((m) => [...m.filter((x) => !x.typing), r]);
-  };
+  const ask = (t: string) => { setQ(''); ask0(t); };
+  if (loc.pathname.startsWith('/ask')) return null;
   return (
     <>
-      <button className={`ask-fab ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-label="Ask the Atlas">{open ? '×' : <><span className="ask-dot" />Ask the Atlas</>}</button>
+      <button className={`ask-fab ${open ? 'open' : ''}`} onClick={() => setOpen(!open)} aria-label="Ask the Atlas AI">{open ? '×' : <><span className="ask-dot" />Ask the Atlas AI</>}</button>
       {open && (
-        <div className="ask-panel" role="dialog" aria-label="Ask the Atlas">
-          <div className="ask-head"><b>Ask the Atlas</b><small>Answers from 1.7M official data points · {places ? 'all places loaded' : 'loading cities…'}</small></div>
+        <div className="ask-panel" role="dialog" aria-label="Ask the Atlas AI">
+          <div className="ask-head"><b>✦ Atlas AI</b><small>Answers from 1.7M official data points · {places ? 'all places loaded' : 'loading cities…'} · <Link to="/ask" style={{ color: '#ffbe2e' }}>Full screen ↗</Link></small></div>
           <div className="ask-body">
             {msgs.map((m, k) => (
               <div key={k} className={`ask-msg ${m.me ? 'me' : ''}`}>
